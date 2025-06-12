@@ -1,4 +1,3 @@
-/*Test 12/06*/
 function addMultipleRowsByPrompt_cat() {
   const ui = SpreadsheetApp.getUi();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
