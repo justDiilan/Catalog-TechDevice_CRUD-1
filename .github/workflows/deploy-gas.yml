@@ -27,4 +27,6 @@ jobs:
           echo "$CLASPRC" > ~/.clasprc.json
 
       - name: Deploy to Google Apps Script
-        run: clasp push --force
+        run: |
+          cd src
+          clasp push --force
