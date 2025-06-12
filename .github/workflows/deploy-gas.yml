@@ -3,7 +3,8 @@ name: Deploy to Google Apps Script
 on:
   push:
     branches:
-      - main    # або своя основна гілка (develop, master...)
+      - main
+      - develop
 
 jobs:
   deploy:
