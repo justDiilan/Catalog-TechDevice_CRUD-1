@@ -2,8 +2,8 @@ function handleEditAddBtn(e) {
     const range = e.range;
     const sheet = range.getSheet();
 
-    const SHEET_NAME = "Д Пристрій Техн CRUD";
-    const TRIGGER_CELL = "E274";
+    const SHEET_NAME = "CRUD Д пристроїв";
+    const TRIGGER_CELL = "D274";
     const BASE_ROW = 274;
     const MAX_ROW = 5;
 
@@ -39,7 +39,7 @@ function handleEditAddBtn(e) {
 }
 
 function handleEditUpdateBtn(e) {
-    const SHEET_NAME = 'Д Пристрій Техн CRUD';
+    const SHEET_NAME = 'CRUD Д пристроїв';
     const UPDATE_BTN = 'E259';
     const BASE_ROW = 279;
     const MAX_ROW_OFFS = 5;
