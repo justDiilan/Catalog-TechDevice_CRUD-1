@@ -2,12 +2,17 @@ function handleEditAddBtn(e) {
     const range = e.range;
     const sheet = range.getSheet();
 
-    const SHEET_NAME = "CRUD Д пристроїв";
     const TRIGGER_CELL = "D274";
-    const BASE_ROW = 274;
-    const MAX_ROW = 5;
 
-    if (sheet.getName() !== SHEET_NAME || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) {
+    const config = {
+        baseRow: 274,
+        headerRow: 5,
+        calcSheetName: "CRUD Д пристроїв",
+        resultSheetName: "Д пристроїв",
+        maxOffset: 5
+    };
+
+    if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) {
         Logger.log("Edit event ignored: not the correct sheet or cell.");
         return;
     }
@@ -38,7 +43,7 @@ function handleEditAddBtn(e) {
     const input = prompt.getResponseText();
     Logger.log("User input: %s", input);
 
-    const selectedRows = edit_parseInputToIndices_prist(input, BASE_ROW, MAX_ROW);
+    const selectedRows = edit_parseInputToIndices_prist(input, config.baseRow, config.maxOffset);
     Logger.log("Parsed rows: %s", selectedRows.join(", "));
 
     if (!selectedRows.length) {
@@ -48,7 +53,7 @@ function handleEditAddBtn(e) {
     }
 
     Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
-    addTechDevices(selectedRows);
+    addTechDevices(selectedRows, config);
 
     range.uncheck();
     Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
@@ -115,7 +120,6 @@ function handleEditUpdateKeySearchBtn() {
 function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
 }
-
 
 function edit_parseInputToIndices_prist(input, baseRow, maxRowOffset) {
     input = input.replace(/і/g, ",").replace(/ /g, "");

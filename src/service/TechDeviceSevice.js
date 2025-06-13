@@ -1,49 +1,62 @@
-function addTechDevices(selectedRows) {
+/**
+ * Adds tech devices from CRUD to result sheet.
+ * @param {number[]} selectedRows — абсолютні індекси рядків, напр. [274, 275]
+ * @param {{
+ *   baseRow: number,
+ *   headerRow: number,
+ *   calcSheetName: string,
+ *   resultSheetName: string,
+ *   maxOffset: number
+ * }} config — параметри, передані з контролера
+ */
+function addTechDevices(selectedRows, config) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ui = SpreadsheetApp.getUi();
 
-    const CALC_SHEET_NAME = "CRUD Д пристроїв";
-    const RESULT_SHEET_NAME = "Д пристроїв";
-    const HEADER_ROW = 5;
-    const BASE_ROW = 274;
+    const calcSheet = ss.getSheetByName(config.calcSheetName);
+    const resultSheet = ss.getSheetByName(config.resultSheetName);
 
-    const calcSheet = ss.getSheetByName(CALC_SHEET_NAME);
-    const resultSheet = ss.getSheetByName(RESULT_SHEET_NAME);
-
-    const calcHeaders = calcSheet.getRange(HEADER_ROW, 1, 1, calcSheet.getLastColumn()).getValues()[0].map(h => h.trim());
-    const resultHeaders = resultSheet.getRange(HEADER_ROW, 1, 1, resultSheet.getLastColumn()).getValues()[0].map(h => h.trim());
+    const calcHeaders = calcSheet
+        .getRange(config.headerRow, 1, 1, calcSheet.getLastColumn())
+        .getValues()[0].map(h => h.trim());
+    const resultHeaders = resultSheet
+        .getRange(config.headerRow, 1, 1, resultSheet.getLastColumn())
+        .getValues()[0].map(h => h.trim());
 
     const idColResult = resultHeaders.indexOf("Чернетка назва тех пристрій");
     const existingNames = new Set(
-        resultSheet.getRange(HEADER_ROW + 1, idColResult + 1, resultSheet.getLastRow() - HEADER_ROW)
-            .getValues().flat().filter(Boolean)
+        resultSheet
+            .getRange(config.headerRow + 1, idColResult + 1, resultSheet.getLastRow() - config.headerRow)
+            .getValues()
+            .flat()
+            .filter(Boolean)
     );
 
-    // ✅ Валідація: значення з колонки C
-    const maxOffset = 5; // 1…5
+    // ✅ Валідація по колонці C
     const validationValues = calcSheet
-        .getRange(`C${BASE_ROW}:C${BASE_ROW + maxOffset - 1}`)
+        .getRange(`C${config.baseRow}:C${config.baseRow + config.maxOffset - 1}`)
         .getValues()
         .flat();
 
     const invalidIndices = selectedRows.filter(row => {
-        const rel = row - BASE_ROW;
+        const rel = row - config.baseRow;
         return validationValues[rel] === false;
     });
 
     if (invalidIndices.length) {
         highlightValidationErrors(calcSheet, invalidIndices);
         invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
-        SpreadsheetApp.getUi().alert(
+        ui.alert(
             "❌ Validation error!",
             "Some of the selected rows contain invalid data. Please fix and retry.",
-            SpreadsheetApp.getUi().ButtonSet.OK
+            ui.ButtonSet.OK
         );
         return;
     } else {
-        clearPreviousFormatting(calcSheet, selectedRows); // очищає O:IM
+        clearPreviousFormatting(calcSheet, selectedRows); // очищення O:IM
     }
 
-    // ✅ Додавання рядків
+    // ✅ Додавання даних
     const rowsToAdd = [];
     let skippedCount = 0;
 
@@ -61,14 +74,14 @@ function addTechDevices(selectedRows) {
     }
 
     if (!rowsToAdd.length) {
-        SpreadsheetApp.getUi().alert("Усі рядки були пропущені: або поза діапазоном, або вже існують у 'Д пристроїв'.");
+        ui.alert("Усі рядки були пропущені: або поза діапазоном, або вже існують у 'Д пристроїв'.");
         return;
     }
 
     const insertStartRow = resultSheet.getLastRow() + 1;
     resultSheet.getRange(insertStartRow, 1, rowsToAdd.length, resultHeaders.length).setValues(rowsToAdd);
 
-    SpreadsheetApp.getUi().alert(`✅ Додано ${rowsToAdd.length} рядків. Пропущено ${skippedCount}.`);
+    ui.alert(`✅ Додано ${rowsToAdd.length} рядків. Пропущено ${skippedCount}.`);
 }
 
 function updateTechDevices() {
