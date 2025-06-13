@@ -1,12 +1,10 @@
-/**
- * Add tech device method
- */
 function addTechDevices(selectedRows) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
 
     const CALC_SHEET_NAME = "CRUD Д пристроїв";
     const RESULT_SHEET_NAME = "Д пристроїв";
     const HEADER_ROW = 5;
+    const BASE_ROW = 274;
 
     const calcSheet = ss.getSheetByName(CALC_SHEET_NAME);
     const resultSheet = ss.getSheetByName(RESULT_SHEET_NAME);
@@ -20,6 +18,32 @@ function addTechDevices(selectedRows) {
             .getValues().flat().filter(Boolean)
     );
 
+    // ✅ Валідація: значення з колонки C
+    const maxOffset = 5; // 1…5
+    const validationValues = calcSheet
+        .getRange(`C${BASE_ROW}:C${BASE_ROW + maxOffset - 1}`)
+        .getValues()
+        .flat();
+
+    const invalidIndices = selectedRows.filter(row => {
+        const rel = row - BASE_ROW;
+        return validationValues[rel] === false;
+    });
+
+    if (invalidIndices.length) {
+        highlightValidationErrors(calcSheet, invalidIndices);
+        invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
+        SpreadsheetApp.getUi().alert(
+            "❌ Validation error!",
+            "Some of the selected rows contain invalid data. Please fix and retry.",
+            SpreadsheetApp.getUi().ButtonSet.OK
+        );
+        return;
+    } else {
+        clearPreviousFormatting(calcSheet, selectedRows); // очищає O:IM
+    }
+
+    // ✅ Додавання рядків
     const rowsToAdd = [];
     let skippedCount = 0;
 
