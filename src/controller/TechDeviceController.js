@@ -7,35 +7,51 @@ function handleEditAddBtn(e) {
     const BASE_ROW = 274;
     const MAX_ROW = 5;
 
-    if (sheet.getName() !== SHEET_NAME || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) return;
+    if (sheet.getName() !== SHEET_NAME || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) {
+        Logger.log("Edit event ignored: not the correct sheet or cell.");
+        return;
+    }
 
     const ui = SpreadsheetApp.getUi();
+    Logger.log("Trigger activated: user clicked checkbox in cell %s", TRIGGER_CELL);
 
     const confirm = ui.alert(
         "Додавання рядків",
         "Ви хочете додати рядки до 'Д пристроїв'?",
         ui.ButtonSet.YES_NO
     );
-    if (confirm !== ui.Button.YES) return range.uncheck();
+    if (confirm !== ui.Button.YES) {
+        Logger.log("User canceled row addition.");
+        return range.uncheck();
+    }
 
     const prompt = ui.prompt(
         "Які рядки додати?",
         "Введіть номери рядків (наприклад: 1, 3:4 і 5)",
         ui.ButtonSet.OK_CANCEL
     );
-    if (prompt.getSelectedButton() !== ui.Button.OK) return range.uncheck();
+    if (prompt.getSelectedButton() !== ui.Button.OK) {
+        Logger.log("User canceled input prompt.");
+        return range.uncheck();
+    }
 
     const input = prompt.getResponseText();
+    Logger.log("User input: %s", input);
+
     const selectedRows = edit_parseInputToIndices_prist(input, BASE_ROW, MAX_ROW);
+    Logger.log("Parsed rows: %s", selectedRows.join(", "));
 
     if (!selectedRows.length) {
+        Logger.log("Invalid row selection: all values out of range.");
         ui.alert("Усі введені номери поза дозволеним діапазоном (1–5).");
         return range.uncheck();
     }
 
-    // invoke TechDeviceService method
+    Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
     addTechDevices(selectedRows);
+
     range.uncheck();
+    Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
 }
 
 function handleEditUpdateBtn(e) {
