@@ -17,13 +17,13 @@ function initTriggers() {
     createUpdateTechDeviceTrigger(spreadsheet, summary);
 
     /* CATALOG */
-    createAddRow_CatTrigger(spreadsheet, summary);
+    createAddRowCatalogTrigger(spreadsheet, summary);
 
-    createCheckBoxCatTrigger(spreadsheet, summary);
+    createCheckBoxCatalogTrigger(spreadsheet, summary);
 
-    createInputIdCatTrigger(spreadsheet, summary);
+    createInputIdCatalogTrigger(spreadsheet, summary);
 
-    createDelete_catTrigger(spreadsheet, summary);
+    createDeleteCatalogTrigger(spreadsheet, summary);
 
     return summary;
 }
