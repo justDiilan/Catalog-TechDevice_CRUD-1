@@ -20,3 +20,40 @@ function createHandleEditAddBtnTrigger(spreadsheet, summary) {
         .create();
     summary.push("✅ Created trigger: handleEditAddBtn (onEdit)");
 }
+
+
+//--
+
+function createAddRow_CatTrigger(spreadsheet, summary) {
+    ScriptApp.newTrigger("onedit_addrow_cat")
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    summary.push("✅ Created trigger: addrow_cat (onEdit)");
+}
+
+function createCheckBoxCatTrigger(spreadsheet, summary) {
+    ScriptApp.newTrigger("onedit_checkBoxCat")
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    summary.push("✅ Created trigger: checkBoxCat (onEdit)");
+}
+
+function createInputIdCatTrigger(spreadsheet, summary) {
+    ScriptApp.newTrigger("onedit_inputIdCat")
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    summary.push("✅ Created trigger: inputIdCat (onEdit)");
+}
+
+
+function createDelete_catTrigger(spreadsheet, summary) {
+    ScriptApp.newTrigger("onedit_delete_cat")
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    summary.push("✅ Created trigger: delete_cat (onEdit)");
+}
+
