@@ -1,7 +1,7 @@
 /**
  * ADD
  */
-function handleEditAddBtn(e) {
+function onEdit_AddTechDeviceBtn(e) {
     const range = e.range;
     const sheet = range.getSheet();
 
@@ -59,13 +59,13 @@ function handleEditAddBtn(e) {
     TechDeviceService.addTechDevices(selectedRows, config);
 
     range.uncheck();
-    Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
+    Logger.log("Checkbox unchecked. onEdit_AddTechDeviceBtn finished.");
 }
 
 /**
  * UPDATE
  */
-function handleEditUpdateKeyZone(e) {
+function onEdit_UpdateKeyZoneTechDevice(e) {
     const range = e.range;
     const sheet = range.getSheet();
 
@@ -102,7 +102,7 @@ function handleEditUpdateKeyZone(e) {
     });
 }
 
-function handleEditUpdateBtn(e) {
+function onEdit_UpdateTechDevice(e) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(0)) return;
 
