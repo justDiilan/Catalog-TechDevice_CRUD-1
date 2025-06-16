@@ -107,25 +107,51 @@ function handleEditUpdateBtn(e) {
     if (!lock.tryLock(0)) return;
 
     try {
-        const sheetName = "CRUD Д пристроїв";
-        const checkBoxCell = "D279";
+        const config = {
+            baseRow: 279,
+            headerRow: 5,
+            maxOffset: 5,
+            calcSheetName: "CRUD Д пристроїв",
+            resultSheetName: "Д пристроїв",
+            triggerCell: "D279"
+        };
 
         const range = e.range;
         const sheet = range.getSheet();
-        if (sheet.getName() !== sheetName) return;
-
-        if (range.getA1Notation() === checkBoxCell && range.isChecked()) {
-            const ui = SpreadsheetApp.getUi();
-            const resp = ui.alert(
-                "Редагування пристроїв",
-                "Ви хочете перенести зміни до 'Д пристроїв'?",
-                ui.ButtonSet.YES_NO
-            );
-            if (resp === ui.Button.YES) {
-                TechDeviceService.updateSelectedDevices();
-            }
-            range.uncheck();
+        if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== config.triggerCell || !range.isChecked()) {
+            return;
         }
+
+        const ui = SpreadsheetApp.getUi();
+
+        const resp = ui.alert(
+            "Редагування пристроїв",
+            "Ви хочете перенести зміни до 'Д пристроїв'?",
+            ui.ButtonSet.YES_NO
+        );
+        if (resp !== ui.Button.YES) return range.uncheck();
+
+        const prompt = ui.prompt(
+            "Які пристрої редагувати?",
+            "Введіть номери (наприклад: 1,3:4)",
+            ui.ButtonSet.OK_CANCEL
+        );
+        if (prompt.getSelectedButton() !== ui.Button.OK) return range.uncheck();
+
+        const selectedRows = edit_parseInputToIndices_prist(prompt.getResponseText(), config.baseRow, config.maxOffset);
+        if (!selectedRows.length) {
+            ui.alert("Невірний вибір або поза межами 1–5.");
+            return range.uncheck();
+        }
+
+        const result = TechDeviceService.updateTechDevices(selectedRows, config);
+        if (result.successCount) {
+            ui.alert(`✅ Успішно оновлено: ${result.successCount}`);
+        } else {
+            ui.alert("⚠️ Жодного пристрою не оновлено.");
+        }
+
+        range.uncheck();
     } finally {
         lock.releaseLock();
     }
