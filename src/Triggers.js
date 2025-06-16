@@ -8,6 +8,8 @@ function initTriggers() {
         summary.push(`❌ Deleted trigger: ${trigger.getHandlerFunction()}`);
     });
 
+    /* TechDevice */
+
     createAddTechDeviceTrigger(spreadsheet, summary);
 
     /* CATALOG */
@@ -37,7 +39,7 @@ function createAddTechDeviceTrigger(spreadsheet, summary) {
 
 /* CATALOG */
 
-function createAddRow_CatTrigger(spreadsheet, summary) {
+function createAddRowCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_addRowCatalog";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
@@ -48,7 +50,7 @@ function createAddRow_CatTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
-function createCheckBoxCatTrigger(spreadsheet, summary) {
+function createCheckBoxCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_checkBoxCatalog";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
@@ -59,7 +61,7 @@ function createCheckBoxCatTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
-function createInputIdCatTrigger(spreadsheet, summary) {
+function createInputIdCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_inputIdCatalog";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
@@ -70,7 +72,7 @@ function createInputIdCatTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
-function createDelete_catTrigger(spreadsheet, summary) {
+function createDeleteCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_deleteCatalogRow";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
