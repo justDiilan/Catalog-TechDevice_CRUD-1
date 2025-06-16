@@ -118,3 +118,42 @@ function edit_parseInputToIndices_cat(input, base, maxOff) {
 
   return [...indices].sort((a, b) => a - b);
 }
+
+/*********************  Глобальні константи  *********************/
+const KEEP_HEADERS_CAT = [
+  'Валідація',
+  'Валідація 2',
+  'Валідація + Зона створення'
+];
+
+/**
+ * Очищає клітинки рядка, крім тих,
+ * заголовок яких міститься в KEEP_HEADERS
+ */
+function safeClearRowCat(sheet, row, startCol, headerRow) {
+  const hdr = sheet
+    .getRange(headerRow, startCol, 1, sheet.getLastColumn() - startCol + 1)
+    .getValues()[0]
+    .map(h => h.toString().trim());
+
+  const rng  = sheet.getRange(row, startCol, 1, hdr.length);
+  const vals = rng.getValues()[0];
+
+  hdr.forEach((h, i) => {
+    if (!KEEP_HEADERS_CAT.includes(h)) vals[i] = '';
+  });
+  rng.setValues([vals]);
+}
+
+/**
+ * Очищає CRUD-рядок після копіювання, лишаючи колонку А,
+ * DL та колонки з KEEP_HEADERS
+ */
+function safeClearCrudCat(sheet, row, crudHdr, dlCol) {
+  crudHdr.forEach((h, idx) => {
+    const col = idx + 1;
+    if (col === 1 || col === dlCol) return;           // лишаємо A та DL
+    if (KEEP_HEADERS_CAT.includes(h)) return;             // лишаємо валід. колонки
+    sheet.getRange(row, col).clearContent();
+  });
+}
