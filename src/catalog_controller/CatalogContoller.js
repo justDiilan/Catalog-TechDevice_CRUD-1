@@ -37,102 +37,6 @@ function safeClearCrudCat(sheet, row, crudHdr, dlCol) {
   });
 }
 
-/**  ===== 1. АВТО-ПІДТЯГАННЯ ДАНИХ З «КАТАЛОГУ» У CRUD =====  */
-function onedit_getDataCat(e) {
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(0)) return;
-
-  try {
-    const sheetName     = 'CRUD КАТАЛОГ';
-    const srcSheetName  = 'КАТАЛОГ';
-    const targetRows    = [1005, 1006, 1007, 1008, 1009];
-    const triggerCol    = 6;         // F
-    const chkCell       = 'D1005';   // чек-бокс
-
-    /* межі блоків — без змін */
-    const BLOCK1_START       = 6,   BLOCK1_END       = 14;
-    const BLOCK2_START       = 91,  BLOCK2_END       = 113;
-    const DUP_BLOCK_START    = 117, DUP_BLOCK_END    = 188;
-    const BLOCK3_START       = 190, BLOCK3_END       = 205;
-    const IGNORE_COL         = 112; // DH
-
-    const range = e.range;
-    const sh    = range.getSheet();
-    if (sh.getName() !== sheetName) return;
-
-    /* ✔ клік на чек-бокс */
-    if (range.getA1Notation() === chkCell && range.isChecked()) {
-      if (
-        SpreadsheetApp.getUi()
-          .alert('Редагування', 'Ви хочете перенести зміни до «КАТАЛОГ»?', SpreadsheetApp.getUi().ButtonSet.YES_NO)
-        === SpreadsheetApp.getUi().Button.YES
-      ) {
-        editFromCrudToResult_cat();
-      }
-      range.uncheck();
-      return;
-    }
-
-    /* ✔ спрацьовуємо лише на F-стовпці потрібних рядків */
-    const row = range.getRow(), col = range.getColumn();
-    if (!targetRows.includes(row) || col !== triggerCol) return;
-
-    const id = (e.value || '').toString().trim();
-    if (!id) return;
-
-    /* === знайти запис у «КАТАЛОЗІ» === */
-    const ss     = SpreadsheetApp.getActiveSpreadsheet();
-    const src    = ss.getSheetByName(srcSheetName);
-    const srcHdr = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
-    const idCol  = srcHdr.indexOf('Артикул');
-    if (idCol === -1) {
-      SpreadsheetApp.getUi().alert('У «КАТАЛОГ» не знайдено «Артикул».');
-      return;
-    }
-
-    const ids    = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
-    let   srcRow = ids.findIndex(r => (r[0] || '').toString().trim() === id);
-    if (srcRow === -1) {                     // нічого не знайдено
-      safeClearRowCat(sh, row, 6, 5);        // *** NEW
-      return;
-    }
-    srcRow += 1;
-
-    /* === мапінг заголовків === */
-    const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
-    const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
-
-    const hdrCounter = {};
-    const out = tgtHdr.map((h, i) => {
-      const realCol = 6 + i;
-      const allow =
-        (
-          (realCol >= BLOCK1_START && realCol <= BLOCK1_END) ||
-          (realCol >= BLOCK2_START && realCol <= BLOCK2_END) ||
-          (realCol >= DUP_BLOCK_START && realCol <= DUP_BLOCK_END) ||
-          (realCol >= BLOCK3_START && realCol <= BLOCK3_END)
-        ) && realCol !== IGNORE_COL;
-
-      if (!allow || !h) return '';
-
-      hdrCounter[h] = (hdrCounter[h] || 0) + 1;
-      let found = 0;
-      for (let j = 0; j < srcHdr.length; j++) {
-        if (srcHdr[j] === h) {
-          found++;
-          if (found === hdrCounter[h]) return srcVals[j];
-        }
-      }
-      return '';
-    });
-
-    sh.getRange(row, 6, 1, out.length).setValues([out]);
-
-  } finally {
-    lock.releaseLock();
-  }
-}
-
 
 /**  ===== 2. ПЕРЕНЕСЕННЯ З CRUD → «КАТАЛОГ» =====  */
 function editFromCrudToResult_cat() {
@@ -230,97 +134,14 @@ function editFromCrudToResult_cat() {
 
 
 /* ===== 3. ДОПОМІЖНІ ФУНКЦІЇ (зсув на F-колонку) ===== */
-function clearPreviousFormatting_cat(sheet, rows) {
-  rows.forEach(r =>
-    sheet.getRange(r, 6, 1, sheet.getLastColumn() - 5).setBackground(null)
-  );
-}
-
-/* --- тепер фарбуємо tech-стовпець + 2 наступних (DN, DO …) --- */
-function highlightValidationErrors_cat(sheet, rows) {
-  const checkRow = sheet.getRange(6, 6, 1, sheet.getLastColumn() - 5).getValues()[0];
-
-  rows.forEach(r => {
-    checkRow.forEach((ok, i) => {
-      if (ok === true) {
-        const baseCol = i + 6;              // фактичний номер стовпця
-        const val = sheet.getRange(r, baseCol).getValue();
-        if (val === '' || val === null) {
-          /* фарбуємо DM + DN + DO (або DP + DQ + DR …) */
-          for (let shift = 0; shift < 3; shift++) {
-            const c = baseCol + shift;
-            if (c <= sheet.getLastColumn())
-              sheet.getRange(r, c).setBackground('#FFCCCC');
-          }
-        }
-      }
-    });
-  });
-}
-
-function highlightHeaderPairErrors_cat(sheet, row) {
-  const hdr    = sheet.getRange(5, 6, 1, sheet.getLastColumn() - 5).getValues()[0];
-  const values = sheet.getRange(row, 6, 1, sheet.getLastColumn() - 5).getValues()[0];
-
-  for (let c = 0; c < hdr.length - 1; c++) {
-    if (
-      hdr[c] === 'Заповнити при наслідуванні' &&
-      hdr[c + 1] === 'Не можна перевизначити при наслідуванні' &&
-      values[c] === values[c + 1]
-    ) {
-      sheet.getRange(row, c + 6).setBackground('#FFCCCC');
-      sheet.getRange(row, c + 7).setBackground('#FFCCCC');
-    }
-  }
-}
-
-/* --- парсер інпуту «1,3:5…» --- */
-function edit_parseInputToIndices_cat(input, base, maxOff) {
-  input = input.replace(/і/g, ',').replace(/ /g, '');
-  const parts   = input.split(',');
-  const indices = new Set();
-
-  parts.forEach(p => {
-    if (/^\d+$/.test(p)) {
-      const n = +p;
-      if (n >= 1 && n <= maxOff) indices.add(base + n - 1);
-    } else if (/^(\d+):(\d+)$/.test(p)) {
-      const [_, s, e] = p.match(/(\d+):(\d+)/);
-      for (let i = +s; i <= +e; i++) if (i >= 1 && i <= maxOff) indices.add(base + i - 1);
-    }
-  });
-
-  return [...indices].sort((a, b) => a - b);
-}
 
 
 
 
 
 
-function onedit_delete_cat(e) {
-  const sheet = e.range.getSheet();
-  const sheetName = "CRUD КАТАЛОГ";
 
-  if (sheet.getName() !== sheetName) return;
 
-  const checkBoxCellDelete = 'D1010';
-
-  if (e.range.getA1Notation() === checkBoxCellDelete && e.range.isChecked()) {
-    const ui = SpreadsheetApp.getUi();
-    const response = ui.alert(
-      "Видалення",
-      "Ви справді хочете видалити пристрій із 'КАТАЛОГ'?",
-      ui.ButtonSet.YES_NO
-    );
-
-    if (response === ui.Button.YES) {
-      deleteFromCrud_cat();
-    }
-
-    e.range.uncheck();
-  }
-}
 
 function deleteFromCrud_cat() {
   const ui = SpreadsheetApp.getUi();
