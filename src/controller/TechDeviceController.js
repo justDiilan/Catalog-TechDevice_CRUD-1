@@ -59,6 +59,7 @@ function handleEditAddBtn(e) {
     Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
 }
 
+// todo: update cells and sheet names, update logic if needed and change service func
 function handleEditUpdateBtn(e) {
     const SHEET_NAME = 'CRUD Д пристроїв';
     const UPDATE_BTN = 'E259';
@@ -113,10 +114,12 @@ function handleEditUpdateBtn(e) {
     return true;
 }
 
+// todo: update cells and sheet names, update logic if needed and change service func
 function handleEditUpdateKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який змінити F279:F283 і так далі */
 }
 
+// todo: update cells and sheet names, update logic if needed and change service func
 function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
 }
