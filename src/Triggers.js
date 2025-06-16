@@ -10,6 +10,15 @@ function initTriggers() {
 
     createHandleEditAddBtnTrigger(spreadsheet, summary);
 
+    /* CATALOG */
+    createAddRow_CatTrigger(spreadsheet, summary);
+
+    createCheckBoxCatTrigger(spreadsheet, summary);
+
+    createInputIdCatTrigger(spreadsheet, summary);
+
+    createDelete_catTrigger(spreadsheet, summary);
+
     return summary;
 }
 
@@ -20,9 +29,6 @@ function createHandleEditAddBtnTrigger(spreadsheet, summary) {
         .create();
     summary.push("✅ Created trigger: handleEditAddBtn (onEdit)");
 }
-
-
-//--
 
 function createAddRow_CatTrigger(spreadsheet, summary) {
     ScriptApp.newTrigger("onedit_addrow_cat")
@@ -56,4 +62,3 @@ function createDelete_catTrigger(spreadsheet, summary) {
         .create();
     summary.push("✅ Created trigger: delete_cat (onEdit)");
 }
-
