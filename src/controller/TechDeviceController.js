@@ -81,28 +81,43 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     const editedRow = range.getRow();
     const editedCol = range.getColumn();
 
-    if (sheet.getName() !== config.calcSheetName || !config.keyRows.includes(editedRow) || editedCol !== config.keyCol) {
-        Logger.log("Edit ignored: not within key zone.");
+    Logger.log(`Edit detected on sheet: '${sheet.getName()}', row: ${editedRow}, column: ${editedCol}`);
+
+    if (sheet.getName() !== config.calcSheetName) {
+        Logger.log(`Edit ignored: Sheet '${sheet.getName()}' !== expected '${config.calcSheetName}'`);
+        return;
+    }
+    if (!config.keyRows.includes(editedRow)) {
+        Logger.log(`Edit ignored: Row ${editedRow} not in keyRows [${config.keyRows.join(", ")}]`);
+        return;
+    }
+    if (editedCol !== config.keyCol) {
+        Logger.log(`Edit ignored: Column ${editedCol} !== keyCol ${config.keyCol}`);
         return;
     }
 
     const inputValue = (e.value || "").toString().trim();
+    Logger.log(`Input value: '${inputValue}'`);
+
     if (!inputValue) {
         Logger.log("Input is empty — skipping update.");
         return;
     }
 
-    Logger.log("Key changed at row %s with value '%s'", editedRow, inputValue);
+    Logger.log(`Key changed at row ${editedRow} with value '${inputValue}'`);
 
     const sourceRow = TechDeviceService.getSourceDataByKey({inputValue, config});
 
     if (!sourceRow) {
+        Logger.log(`No matching source row found for key '${inputValue}'. Clearing target row.`);
         const clearRange = sheet.getRange(editedRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
         clearRange.clearContent();
         return;
     }
 
+    Logger.log(`Source row found for key '${inputValue}', updating target row ${editedRow}.`);
     TechDeviceService.updateCrudRowFromSourceRow({sourceRow, sheet, row: editedRow, config});
+    Logger.log(`Update completed for row ${editedRow}.`);
 }
 
 function onEdit_UpdateTechDevice(e) {
