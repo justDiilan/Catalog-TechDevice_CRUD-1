@@ -8,7 +8,7 @@ function initTriggers() {
         summary.push(`❌ Deleted trigger: ${trigger.getHandlerFunction()}`);
     });
 
-    createHandleEditAddBtnTrigger(spreadsheet, summary);
+    createAddTechDeviceTrigger(spreadsheet, summary);
 
     /* CATALOG */
     createAddRow_CatTrigger(spreadsheet, summary);
@@ -22,43 +22,61 @@ function initTriggers() {
     return summary;
 }
 
-function createHandleEditAddBtnTrigger(spreadsheet, summary) {
-    ScriptApp.newTrigger("handleEditAddBtn")
+/* TechDevice */
+
+function createAddTechDeviceTrigger(spreadsheet, summary) {
+    const triggerName = "onEdit_AddTechDeviceBtn";
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: handleEditAddBtn (onEdit)");
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
 }
 
+/* CATALOG */
+
 function createAddRow_CatTrigger(spreadsheet, summary) {
-    ScriptApp.newTrigger("onedit_addrow_cat")
+    const triggerName = "onEdit_addRowCatalog";
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: addrow_cat (onEdit)");
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
 }
 
 function createCheckBoxCatTrigger(spreadsheet, summary) {
-    ScriptApp.newTrigger("onedit_checkBoxCat")
+    const triggerName = "onEdit_checkBoxCatalog";
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: checkBoxCat (onEdit)");
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
 }
 
 function createInputIdCatTrigger(spreadsheet, summary) {
-    ScriptApp.newTrigger("onedit_inputIdCat")
+    const triggerName = "onEdit_inputIdCatalog";
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: inputIdCat (onEdit)");
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
 }
 
-
 function createDelete_catTrigger(spreadsheet, summary) {
-    ScriptApp.newTrigger("onedit_delete_cat")
+    const triggerName = "onEdit_deleteCatalogRow";
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: delete_cat (onEdit)");
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
 }
