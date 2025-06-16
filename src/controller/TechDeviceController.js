@@ -121,25 +121,6 @@ function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
 }
 
-function parseRowRangeInput(input, baseRow, maxRowOffset) {
-    input = input.replace(/і/g, ",").replace(/ /g, "");
-    const parts = input.split(",");
-    const indices = new Set();
-
-    for (let part of parts) {
-        if (/^\d+$/.test(part)) {
-            const num = parseInt(part);
-            if (num >= 1 && num <= maxRowOffset) indices.add(baseRow + num - 1);
-        } else if (/^(\d+):(\d+)$/.test(part)) {
-            const [, start, end] = part.match(/(\d+):(\d+)/);
-            for (let i = parseInt(start); i <= parseInt(end); i++)
-                if (i >= 1 && i <= maxRowOffset) indices.add(baseRow + i - 1);
-        }
-    }
-
-    return Array.from(indices).sort((a, b) => a - b);
-}
-
 /************************************************************************************************************/
 /**
  * @param {string}        resultSheetName  назва аркушу куди вставляємо
