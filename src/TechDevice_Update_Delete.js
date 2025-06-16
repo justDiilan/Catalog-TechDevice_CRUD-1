@@ -289,6 +289,7 @@ function clearPreviousFormatting_prist(sheet, rowIndices) {
     sheet.getRange(row, 9, 1, sheet.getLastColumn() - 8).setBackground(null);
   });
 }
+
 function highlightValidationErrors_prist(sheet, invalidIndices) {
   const checkRow = sheet.getRange(6, 9, 1, sheet.getLastColumn() - 8).getValues()[0];
   checkRow.forEach((checked, colIdx) => {
@@ -300,6 +301,7 @@ function highlightValidationErrors_prist(sheet, invalidIndices) {
     }
   });
 }
+
 function highlightHeaderPairErrors_prist(sheet, row) {
   const headers = sheet.getRange(5, 9, 1, sheet.getLastColumn() - 8).getValues()[0];
   const rowValues = sheet.getRange(row, 9, 1, sheet.getLastColumn() - 8).getValues()[0];

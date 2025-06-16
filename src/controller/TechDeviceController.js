@@ -1,3 +1,6 @@
+/**
+ * ADD
+ */
 function handleEditAddBtn(e) {
     const range = e.range;
     const sheet = range.getSheet();
@@ -43,7 +46,7 @@ function handleEditAddBtn(e) {
     const input = prompt.getResponseText();
     Logger.log("User input: %s", input);
 
-    const selectedRows = edit_parseInputToIndices_prist(input, config.baseRow, config.maxOffset);
+    const selectedRows = parseRowRangeInput(input, config.baseRow, config.maxOffset);
     Logger.log("Parsed rows: %s", selectedRows.join(", "));
 
     if (!selectedRows.length) {
@@ -53,91 +56,113 @@ function handleEditAddBtn(e) {
     }
 
     Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
-    addTechDevices(selectedRows, config);
+    TechDeviceService.addTechDevices(selectedRows, config);
 
     range.uncheck();
     Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
 }
 
+/**
+ * UPDATE
+ */
+function handleEditUpdateKeyZone(e) {
+    const range = e.range;
+    const sheet = range.getSheet();
+
+    const config = {
+        keyRows: [279, 280, 281, 282, 283],
+        keyCol: 10, // J
+        headerRow: 5,
+        startCol: 9,
+        calcSheetName: "CRUD Д пристроїв",
+        sourceSheetName: "Д пристроїв"
+    };
+
+    const editedRow = range.getRow();
+    const editedCol = range.getColumn();
+
+    if (sheet.getName() !== config.calcSheetName || !config.keyRows.includes(editedRow) || editedCol !== config.keyCol) {
+        Logger.log("Edit ignored: not within key zone.");
+        return;
+    }
+
+    const inputValue = (e.value || "").toString().trim();
+    if (!inputValue) {
+        Logger.log("Input is empty — skipping update.");
+        return;
+    }
+
+    Logger.log("Key changed at row %s with value '%s'", editedRow, inputValue);
+
+    TechDeviceService.getSourceDataByKey({
+        inputValue,
+        row: editedRow,
+        config,
+        sheet
+    });
+}
+
 function handleEditUpdateBtn(e) {
-    const SHEET_NAME = 'CRUD Д пристроїв';
-    const UPDATE_BTN = 'E259';
-    const BASE_ROW = 279;
-    const MAX_ROW_OFFS = 5;
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(0)) return;
 
-    const rng = e.range;
-    const sheet = rng.getSheet();
-    const ui = SpreadsheetApp.getUi();
+    try {
+        const config = {
+            baseRow: 279,
+            headerRow: 5,
+            maxOffset: 5,
+            calcSheetName: "CRUD Д пристроїв",
+            resultSheetName: "Д пристроїв",
+            triggerCell: "D279"
+        };
 
-    if (sheet.getName() !== SHEET_NAME ||
-        rng.getA1Notation() !== UPDATE_BTN ||
-        !rng.isChecked()) return false;
+        const range = e.range;
+        const sheet = range.getSheet();
+        if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== config.triggerCell || !range.isChecked()) {
+            return;
+        }
 
-    if (ui.alert(
-        'Оновити пристрої',
-        'Перенести зміни до «Д пристроїв»?',
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        rng.uncheck();
-        return false;
+        const ui = SpreadsheetApp.getUi();
+
+        const resp = ui.alert(
+            "Редагування пристроїв",
+            "Ви хочете перенести зміни до 'Д пристроїв'?",
+            ui.ButtonSet.YES_NO
+        );
+        if (resp !== ui.Button.YES) return range.uncheck();
+
+        const prompt = ui.prompt(
+            "Які пристрої редагувати?",
+            "Введіть номери (наприклад: 1,3:4)",
+            ui.ButtonSet.OK_CANCEL
+        );
+        if (prompt.getSelectedButton() !== ui.Button.OK) return range.uncheck();
+
+        const selectedRows = edit_parseInputToIndices_prist(prompt.getResponseText(), config.baseRow, config.maxOffset);
+        if (!selectedRows.length) {
+            ui.alert("Невірний вибір або поза межами 1–5.");
+            return range.uncheck();
+        }
+
+        const result = TechDeviceService.updateTechDevices(selectedRows, config);
+        if (result.successCount) {
+            ui.alert(`✅ Успішно оновлено: ${result.successCount}`);
+        } else {
+            ui.alert("⚠️ Жодного пристрою не оновлено.");
+        }
+
+        range.uncheck();
+    } finally {
+        lock.releaseLock();
     }
-
-    // — питаємо, які рядки редагувати —
-    const res = ui.prompt(
-        'Які пристрої редагувати',
-        'Введіть номери 1-5 (наприклад 1,3:4)',
-        ui.ButtonSet.OK_CANCEL
-    );
-    if (res.getSelectedButton() !== ui.Button.OK) {
-        rng.uncheck();
-        return false;
-    }
-
-    // --- використовуємо готовий парсер ---
-    const selectedRows = edit_parseInputToIndices_prist(
-        res.getResponseText(),
-        BASE_ROW,
-        MAX_ROW_OFFS
-    );
-
-    if (!selectedRows.length) {
-        ui.alert('Невірний вибір (дозволено 1‒5).');
-        rng.uncheck();
-        return false;
-    }
-
-    // — запускаємо сервіс —
-    TechDeviceService.updateTechDevices(selectedRows);
-
-    rng.uncheck();
-    return true;
 }
 
-function handleEditUpdateKeySearchBtn() {
-    /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який змінити F279:F283 і так далі */
-}
-
+/**
+ * DELETE
+ */
+// todo: update cells and sheet names, update logic if needed and change service func
 function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
-}
-
-function edit_parseInputToIndices_prist(input, baseRow, maxRowOffset) {
-    input = input.replace(/і/g, ",").replace(/ /g, "");
-    const parts = input.split(",");
-    const indices = new Set();
-
-    for (let part of parts) {
-        if (/^\d+$/.test(part)) {
-            const num = parseInt(part);
-            if (num >= 1 && num <= maxRowOffset) indices.add(baseRow + num - 1);
-        } else if (/^(\d+):(\d+)$/.test(part)) {
-            const [, start, end] = part.match(/(\d+):(\d+)/);
-            for (let i = parseInt(start); i <= parseInt(end); i++)
-                if (i >= 1 && i <= maxRowOffset) indices.add(baseRow + i - 1);
-        }
-    }
-
-    return Array.from(indices).sort((a, b) => a - b);
 }
 
 /************************************************************************************************************/
