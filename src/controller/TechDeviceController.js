@@ -1,3 +1,6 @@
+/**
+ * ADD
+ */
 function handleEditAddBtn(e) {
     const range = e.range;
     const sheet = range.getSheet();
@@ -59,6 +62,9 @@ function handleEditAddBtn(e) {
     Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
 }
 
+/**
+ * UPDATE
+ */
 function handleEditUpdateKeyZone(e) {
     const range = e.range;
     const sheet = range.getSheet();
@@ -96,66 +102,38 @@ function handleEditUpdateKeyZone(e) {
     });
 }
 
-// todo: update cells and sheet names, update logic if needed and change service func
 function handleEditUpdateBtn(e) {
-    const SHEET_NAME = 'CRUD Д пристроїв';
-    const UPDATE_BTN = 'E259';
-    const BASE_ROW = 279;
-    const MAX_ROW_OFFS = 5;
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(0)) return;
 
-    const rng = e.range;
-    const sheet = rng.getSheet();
-    const ui = SpreadsheetApp.getUi();
+    try {
+        const sheetName = "CRUD Д пристроїв";
+        const checkBoxCell = "D279";
 
-    if (sheet.getName() !== SHEET_NAME ||
-        rng.getA1Notation() !== UPDATE_BTN ||
-        !rng.isChecked()) return false;
+        const range = e.range;
+        const sheet = range.getSheet();
+        if (sheet.getName() !== sheetName) return;
 
-    if (ui.alert(
-        'Оновити пристрої',
-        'Перенести зміни до «Д пристроїв»?',
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        rng.uncheck();
-        return false;
+        if (range.getA1Notation() === checkBoxCell && range.isChecked()) {
+            const ui = SpreadsheetApp.getUi();
+            const resp = ui.alert(
+                "Редагування пристроїв",
+                "Ви хочете перенести зміни до 'Д пристроїв'?",
+                ui.ButtonSet.YES_NO
+            );
+            if (resp === ui.Button.YES) {
+                TechDeviceService.updateSelectedDevices();
+            }
+            range.uncheck();
+        }
+    } finally {
+        lock.releaseLock();
     }
-
-    // — питаємо, які рядки редагувати —
-    const res = ui.prompt(
-        'Які пристрої редагувати',
-        'Введіть номери 1-5 (наприклад 1,3:4)',
-        ui.ButtonSet.OK_CANCEL
-    );
-    if (res.getSelectedButton() !== ui.Button.OK) {
-        rng.uncheck();
-        return false;
-    }
-
-    // --- використовуємо готовий парсер ---
-    const selectedRows = parseRowRangeInput(
-        res.getResponseText(),
-        BASE_ROW,
-        MAX_ROW_OFFS
-    );
-
-    if (!selectedRows.length) {
-        ui.alert('Невірний вибір (дозволено 1‒5).');
-        rng.uncheck();
-        return false;
-    }
-
-    // — запускаємо сервіс —
-    TechDeviceService.updateTechDevices(selectedRows);
-
-    rng.uncheck();
-    return true;
 }
 
-// todo: update cells and sheet names, update logic if needed and change service func
-function handleEditUpdateKeySearchBtn() {
-    /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який змінити F279:F283 і так далі */
-}
-
+/**
+ * DELETE
+ */
 // todo: update cells and sheet names, update logic if needed and change service func
 function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
