@@ -138,7 +138,7 @@ function handleEditUpdateBtn(e) {
         );
         if (prompt.getSelectedButton() !== ui.Button.OK) return range.uncheck();
 
-        const selectedRows = edit_parseInputToIndices_prist(prompt.getResponseText(), config.baseRow, config.maxOffset);
+        const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.baseRow, config.maxOffset);
         if (!selectedRows.length) {
             ui.alert("Невірний вибір або поза межами 1–5.");
             return range.uncheck();
