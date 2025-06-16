@@ -93,13 +93,20 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     }
 
     Logger.log("Key changed at row %s with value '%s'", editedRow, inputValue);
-
-    TechDeviceService.getSourceDataByKey({
+    const sourceRow = TechDeviceService.getSourceDataByKey({
         inputValue,
         row: editedRow,
         config,
         sheet
     });
+
+    if (!sourceRow) {
+        const clearRange = sheet.getRange(editedRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
+        clearRange.clearContent();
+        return;
+    }
+
+    TechDeviceService.updateCrudRowFromSourceRow({ sourceRow, sheet, row: editedRow, config });
 }
 
 function onEdit_UpdateTechDevice(e) {

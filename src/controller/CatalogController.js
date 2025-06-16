@@ -1,4 +1,4 @@
-function onedit_addrow_cat(e) {
+function onEdit_addRowCatalog(e) {
   const range = e.range;
   const sheet = range.getSheet();
   const cell = 'D1000';
@@ -13,8 +13,7 @@ function onedit_addrow_cat(e) {
   }
 }
 
-
-function onedit_checkBoxCat(e) {
+function onEdit_checkBoxCatalog(e) {
   const sheetName = 'CRUD КАТАЛОГ';
   const chkCell   = 'D1005';
 
@@ -32,9 +31,7 @@ function onedit_checkBoxCat(e) {
   }
 }
 
-
-
-function onedit_inputIdCat(e) {
+function onEdit_inputIdCatalog(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(0)) return;
 
@@ -110,8 +107,7 @@ function onedit_inputIdCat(e) {
   }
 }
 
-
-function onedit_delete_cat(e) {
+function onEdit_deleteCatalogRow(e) {
   const sheet = e.range.getSheet();
   const sheetName = "CRUD КАТАЛОГ";
 

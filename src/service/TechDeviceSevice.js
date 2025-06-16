@@ -106,6 +106,22 @@ const TechDeviceService = {
             return sourceSheet.getRange(foundRowIndex + 1, 1, 1, sourceSheet.getLastColumn()).getValues()[0];
         },
 
+        updateCrudRowFromSourceRow({sourceRow, sheet, row, config}) {
+            const targetHeaders = sheet
+                .getRange(config.headerRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1)
+                .getValues()[0];
+
+            const sourceSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(config.sourceSheetName);
+            const sourceHeaders = sourceSheet.getRange(config.headerRow, 1, 1, sourceSheet.getLastColumn()).getValues()[0];
+
+            const updatedValues = targetHeaders.map(h => {
+                const idx = sourceHeaders.indexOf(h);
+                return idx !== -1 ? sourceRow[idx] : "";
+            });
+
+            sheet.getRange(row, config.startCol, 1, updatedValues.length).setValues([updatedValues]);
+        },
+
         updateTechDevices(selectedRows, config) {
             const ss = SpreadsheetApp.getActiveSpreadsheet();
             const calcSheet = ss.getSheetByName(config.calcSheetName);
