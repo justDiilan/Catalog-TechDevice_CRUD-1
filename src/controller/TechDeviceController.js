@@ -43,7 +43,7 @@ function handleEditAddBtn(e) {
     const input = prompt.getResponseText();
     Logger.log("User input: %s", input);
 
-    const selectedRows = edit_parseInputToIndices_prist(input, config.baseRow, config.maxOffset);
+    const selectedRows = parseRowRangeInput(input, config.baseRow, config.maxOffset);
     Logger.log("Parsed rows: %s", selectedRows.join(", "));
 
     if (!selectedRows.length) {
@@ -94,7 +94,7 @@ function handleEditUpdateBtn(e) {
     }
 
     // --- використовуємо готовий парсер ---
-    const selectedRows = edit_parseInputToIndices_prist(
+    const selectedRows = parseRowRangeInput(
         res.getResponseText(),
         BASE_ROW,
         MAX_ROW_OFFS
@@ -121,7 +121,7 @@ function handleEditDeleteKeySearchBtn() {
     /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
 }
 
-function edit_parseInputToIndices_prist(input, baseRow, maxRowOffset) {
+function parseRowRangeInput(input, baseRow, maxRowOffset) {
     input = input.replace(/і/g, ",").replace(/ /g, "");
     const parts = input.split(",");
     const indices = new Set();
