@@ -12,6 +12,10 @@ function initTriggers() {
 
     createAddTechDeviceTrigger(spreadsheet, summary);
 
+    createUpdateKeyZoneTechDeviceTrigger(spreadsheet, summary);
+
+    createUpdateTechDeviceTrigger(spreadsheet, summary);
+
     /* CATALOG */
     createAddRow_CatTrigger(spreadsheet, summary);
 
@@ -28,6 +32,28 @@ function initTriggers() {
 
 function createAddTechDeviceTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_AddTechDeviceBtn";
+    ScriptApp.newTrigger(triggerName)
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
+}
+
+function createUpdateKeyZoneTechDeviceTrigger(spreadsheet, summary) {
+    const triggerName = "onEdit_UpdateKeyZoneTechDevice";
+    ScriptApp.newTrigger(triggerName)
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
+}
+
+function createUpdateTechDeviceTrigger(spreadsheet, summary) {
+    const triggerName = "onEdit_UpdateTechDevice";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
