@@ -53,10 +53,47 @@ function handleEditAddBtn(e) {
     }
 
     Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
-    addTechDevices(selectedRows, config);
+    TechDeviceService.addTechDevices(selectedRows, config);
 
     range.uncheck();
     Logger.log("Checkbox unchecked. handleEditAddBtn finished.");
+}
+
+function handleEditUpdateKeyZone(e) {
+    const range = e.range;
+    const sheet = range.getSheet();
+
+    const config = {
+        keyRows: [279, 280, 281, 282, 283],
+        keyCol: 10, // J
+        headerRow: 5,
+        startCol: 9,
+        calcSheetName: "CRUD Д пристроїв",
+        sourceSheetName: "Д пристроїв"
+    };
+
+    const editedRow = range.getRow();
+    const editedCol = range.getColumn();
+
+    if (sheet.getName() !== config.calcSheetName || !config.keyRows.includes(editedRow) || editedCol !== config.keyCol) {
+        Logger.log("Edit ignored: not within key zone.");
+        return;
+    }
+
+    const inputValue = (e.value || "").toString().trim();
+    if (!inputValue) {
+        Logger.log("Input is empty — skipping update.");
+        return;
+    }
+
+    Logger.log("Key changed at row %s with value '%s'", editedRow, inputValue);
+
+    TechDeviceService.getSourceDataByKey({
+        inputValue,
+        row: editedRow,
+        config,
+        sheet
+    });
 }
 
 // todo: update cells and sheet names, update logic if needed and change service func
