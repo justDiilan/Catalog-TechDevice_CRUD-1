@@ -1,22 +1,30 @@
 const UpdateTechDeviceService = {
 
     updateCrudRowByKey({inputValue, sheet, targetRow, config, ignoredHeaders = []}) {
+        Logger.log(`Starting updateCrudRowByKey with inputValue='${inputValue}', targetRow=${targetRow}`);
+
         const sourceSheet = SpreadsheetApp.getActive().getSheetByName(config.sourceSheetName);
         if (!sourceSheet) {
             Logger.log(`Source sheet '${config.sourceSheetName}' not found.`);
             return;
         }
+        Logger.log(`Source sheet '${config.sourceSheetName}' found.`);
 
         const sourceRow = this.findRowByValueInColumn(sourceSheet, inputValue, config.keyCol);
         if (!sourceRow) {
-            Logger.log(`No row found in source sheet for key '${inputValue}'.`);
+            Logger.log(`No row found in source sheet '${config.sourceSheetName}' for key '${inputValue}'. Clearing target row ${targetRow}.`);
             const clearRange = sheet.getRange(targetRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
             clearRange.clearContent();
+            Logger.log(`Cleared range from column ${config.startCol} to ${sheet.getLastColumn()} at row ${targetRow}.`);
             return;
         }
+        Logger.log(`Found source row ${sourceRow} for key '${inputValue}'.`);
 
         const values = this.getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
+        Logger.log(`Retrieved ${values.length} values to copy from source row.`);
+
         const valuesMap = Object.fromEntries(values);
+        Logger.log(`Constructed valuesMap with keys: [${Object.keys(valuesMap).join(", ")}].`);
 
         this.updateCrudRowByMap({
             sheet,
@@ -25,8 +33,7 @@ const UpdateTechDeviceService = {
             startCol: config.startCol,
             valuesMap
         });
-
-        Logger.log(`Target row ${targetRow} successfully updated from source row ${sourceRow}.`);
+        Logger.log(`Updated target row ${targetRow} in sheet '${sheet.getName()}'.`);
     },
 
     findRowByValueInColumn(sheet, value, columnIndex) {
