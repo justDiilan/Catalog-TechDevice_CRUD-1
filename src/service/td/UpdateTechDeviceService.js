@@ -10,7 +10,7 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Source sheet '${config.sourceSheetName}' found.`);
 
-        const sourceRow = this.findRowByValueInColumn(sourceSheet, inputValue, config.keyCol);
+        const sourceRow = this.findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
         if (!sourceRow) {
             Logger.log(`No row found in source sheet '${config.sourceSheetName}' for key '${inputValue}'. Clearing target row ${targetRow}.`);
             const clearRange = sheet.getRange(targetRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);

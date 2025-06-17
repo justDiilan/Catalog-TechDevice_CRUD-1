@@ -71,7 +71,8 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
 
     const config = {
         keyRows: [279, 280, 281, 282, 283],
-        keyCol: 10, // J
+        editCol: 10,            // колонка J на листі CRUD Д пристроїв — де вводиться ключ
+        sourceKeyCol: 5,        // колонка A на листі "Д пристроїв" — де шукати ключ
         headerRow: 5,
         startCol: 9,
         calcSheetName: "CRUD Д пристроїв",
@@ -102,7 +103,7 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     if (
         sheet.getName() !== config.calcSheetName ||
         !config.keyRows.includes(editedRow) ||
-        editedCol !== config.keyCol
+        editedCol !== config.editCol
     ) {
         Logger.log("Edit not in target range or wrong sheet — exiting.");
         return;
