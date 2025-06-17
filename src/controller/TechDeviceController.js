@@ -56,7 +56,7 @@ function onEdit_AddTechDeviceBtn(e) {
     }
 
     Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
-    TechDeviceService.addTechDevices(selectedRows, config);
+    AddTechDeviceService.addTechDevices(selectedRows, config);
 
     range.uncheck();
     Logger.log("Checkbox unchecked. onEdit_AddTechDeviceBtn finished.");
