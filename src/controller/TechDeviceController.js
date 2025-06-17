@@ -78,46 +78,45 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
         sourceSheetName: "Д пристроїв"
     };
 
+    const ignoredHeaders = [
+        "Результати\nта перевірка",
+        "Функція технічна Чернетка",
+        "Хар-ки\nпристроїв",
+        "Хар-ки\nСенсорів",
+        "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+        "ТЕХ Результат Всі сенсори",
+        "Дискретний",
+        "Що вимірюємо",
+        "Формула речовинин яку вимірюємо",
+        "спрощена назва",
+        "Міжнаролдне позначення одиниці виміру",
+        "Міжнародна назва одиинці виміру українськаою"
+    ];
+
     const editedRow = range.getRow();
     const editedCol = range.getColumn();
 
-    Logger.log(`Edit detected on sheet: '${sheet.getName()}', row: ${editedRow}, column: ${editedCol}`);
-
-    if (sheet.getName() !== config.calcSheetName) {
-        Logger.log(`Edit ignored: Sheet '${sheet.getName()}' !== expected '${config.calcSheetName}'`);
-        return;
-    }
-    if (!config.keyRows.includes(editedRow)) {
-        Logger.log(`Edit ignored: Row ${editedRow} not in keyRows [${config.keyRows.join(", ")}]`);
-        return;
-    }
-    if (editedCol !== config.keyCol) {
-        Logger.log(`Edit ignored: Column ${editedCol} !== keyCol ${config.keyCol}`);
+    if (
+        sheet.getName() !== config.calcSheetName ||
+        !config.keyRows.includes(editedRow) ||
+        editedCol !== config.keyCol
+    ) {
         return;
     }
 
     const inputValue = (e.value || "").toString().trim();
-    Logger.log(`Input value: '${inputValue}'`);
-
     if (!inputValue) {
-        Logger.log("Input is empty — skipping update.");
+        Logger.log("Empty input — clearing skipped.");
         return;
     }
 
-    Logger.log(`Key changed at row ${editedRow} with value '${inputValue}'`);
-
-    const sourceRow = TechDeviceService.getSourceDataByKey({inputValue, config});
-
-    if (!sourceRow) {
-        Logger.log(`No matching source row found for key '${inputValue}'. Clearing target row.`);
-        const clearRange = sheet.getRange(editedRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
-        clearRange.clearContent();
-        return;
-    }
-
-    Logger.log(`Source row found for key '${inputValue}', updating target row ${editedRow}.`);
-    TechDeviceService.updateCrudRowFromSourceRow({sourceRow, sheet, row: editedRow, config});
-    Logger.log(`Update completed for row ${editedRow}.`);
+    UpdateTechDeviceService.updateCrudRowByKey({
+        inputValue,
+        sheet,
+        targetRow: editedRow,
+        config,
+        ignoredHeaders
+    });
 }
 
 function onEdit_UpdateTechDevice(e) {
