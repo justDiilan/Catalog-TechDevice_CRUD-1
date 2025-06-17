@@ -96,27 +96,43 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     const editedRow = range.getRow();
     const editedCol = range.getColumn();
 
+    Logger.log(`[onEdit_UpdateKeyZoneTechDevice] Triggered on edit. Sheet: ${sheet.getName()}, Cell: R${editedRow}C${editedCol}`);
+
+    // Перевірка, чи працюємо на потрібному листі та потрібному діапазоні
     if (
         sheet.getName() !== config.calcSheetName ||
         !config.keyRows.includes(editedRow) ||
         editedCol !== config.keyCol
     ) {
+        Logger.log("Edit not in target range or wrong sheet — exiting.");
         return;
     }
 
     const inputValue = (e.value || "").toString().trim();
+    Logger.log(`Edited value: "${inputValue}"`);
+
     if (!inputValue) {
         Logger.log("Empty input — clearing skipped.");
         return;
     }
 
-    UpdateTechDeviceService.updateCrudRowByKey({
-        inputValue,
-        sheet,
-        targetRow: editedRow,
-        config,
-        ignoredHeaders
-    });
+    Logger.log("Calling UpdateTechDeviceService.updateCrudRowByKey with parameters:");
+    Logger.log(`inputValue: "${inputValue}"`);
+    Logger.log(`targetRow: ${editedRow}`);
+    Logger.log(`ignoredHeaders count: ${ignoredHeaders.length}`);
+
+    try {
+        UpdateTechDeviceService.updateCrudRowByKey({
+            inputValue,
+            sheet,
+            targetRow: editedRow,
+            config,
+            ignoredHeaders
+        });
+        Logger.log("UpdateTechDeviceService completed successfully.");
+    } catch (error) {
+        Logger.log("Error while executing UpdateTechDeviceService: " + error.message);
+    }
 }
 
 function onEdit_UpdateTechDevice(e) {
