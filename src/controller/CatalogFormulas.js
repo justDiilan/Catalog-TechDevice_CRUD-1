@@ -153,3 +153,49 @@ function getInputIdCatalogCfg_() {
     ignoreCols:    parseIgnoreCols_(m[6]),
   };
 }
+
+
+// 4
+
+
+/**
+ * =CFG_DeleteCatalogRow( 'CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!D1010 )
+ * Повертає "OK", щоб конфіг був видимий Apps Script-у.
+ *
+ * @param {Range} triggerSheetAnyCell   будь-яка клітинка триґер-аркуша
+ * @param {Range} triggerCheckBox       сам чекбокс
+ * @return {string}                     "OK"
+ * @customfunction
+ */
+function CFG_DeleteCatalogRow(triggerSheetAnyCell, triggerCheckBox) {
+  return "OK";
+}
+
+
+/**
+ * Зчитує формулу з Аркуш9!F1 та повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1010' }.
+ */
+function getDeleteCatalogCfg_() {
+  const CELL = 'Аркуш9!F1';
+  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
+
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_DeleteCatalogRow`);
+
+  /* очікуємо: =CFG_DeleteCatalogRow('Sheet'!C3 ; 'Sheet'!D1010) */
+  const re = /CFG_DeleteCatalogRow\(\s*'([^']+)'\s*!\s*[A-Za-z]+\d+\s*;\s*'([^']+)'\s*!\s*([A-Za-z]+\d+)\s*\)/i;
+  const m  = formula.match(re);
+  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
+
+  const sheetName1 = m[1];
+  const sheetName2 = m[2];
+  const chkA1      = m[3];
+
+  if (sheetName1 !== sheetName2) {
+    throw new Error('Обидва аргументи мають посилатись на один і той самий аркуш-триґер.');
+  }
+
+  return { sheetName: sheetName1, chkCellA1: chkA1 };
+}
+
+

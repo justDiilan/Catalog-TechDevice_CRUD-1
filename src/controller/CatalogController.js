@@ -108,25 +108,22 @@ function onEdit_inputIdCatalog(e) {
 
 
 function onEdit_deleteCatalogRow(e) {
-  const sheet = e.range.getSheet();
-  const sheetName = "CRUD КАТАЛОГ";
+  const { sheetName, chkCellA1 } = getDeleteCatalogCfg_();  // читаємо конфіг
 
+  const sheet = e.range.getSheet();
   if (sheet.getName() !== sheetName) return;
 
-  const checkBoxCellDelete = 'D1010';
-
-  if (e.range.getA1Notation() === checkBoxCellDelete && e.range.isChecked()) {
+  if (e.range.getA1Notation() === chkCellA1 && e.range.isChecked()) {
     const ui = SpreadsheetApp.getUi();
-    const response = ui.alert(
-      "Видалення",
+    const res = ui.alert(
+      'Видалення',
       "Ви справді хочете видалити пристрій із 'КАТАЛОГ'?",
       ui.ButtonSet.YES_NO
     );
 
-    if (response === ui.Button.YES) {
-      deleteFromCrud_cat();
-    }
+    if (res === ui.Button.YES) deleteFromCrud_cat();
 
     e.range.uncheck();
   }
 }
+
