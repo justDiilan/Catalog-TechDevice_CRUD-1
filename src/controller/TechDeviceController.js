@@ -125,7 +125,7 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     Logger.log(`ignoredHeaders: [\n  ${ignoredHeaders.join(',\n  ')}\n]`);
 
     try {
-        UpdateTechDeviceService.updateCrudRowByKey({
+        UpdateTechDeviceService.fetchTechDeviceDataByKey({
             inputValue,
             sheet,
             targetRow: editedRow,
