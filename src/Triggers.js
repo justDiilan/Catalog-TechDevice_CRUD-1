@@ -65,16 +65,6 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
 
 /* CATALOG */
 
-function createAddRowCatalogTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_addRowCatalog";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}
 
 function createCheckBoxCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_checkBoxCatalog";
