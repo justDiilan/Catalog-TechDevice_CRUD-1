@@ -20,7 +20,7 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Found source row ${sourceRow} for key '${inputValue}'.`);
 
-        const orderedPairs = this._getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
+        const orderedPairs = this._getFilteredHeaderValuePairsByRow(sourceSheet, sourceRow, ignoredHeaders);
         Logger.log(`Retrieved ${orderedPairs.length} key-value pairs from source row.`);
 
         this._updateCrudRowByPairs({
@@ -48,10 +48,23 @@ const UpdateTechDeviceService = {
         return null;
     },
 
-    _getOrderedValuesToCopy(sheet, deviceRow, ignoredHeaders = []) {
+    /**
+     * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
+     * excluding the headers provided in the {@link ignoredHeaders} array.
+     *
+     * The function reads the header row from left to right, and for each header, it maps the corresponding
+     * value from the target row. Any headers listed in ignoredHeaders are skipped.
+     *
+     * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet The active sheet from which the data is being retrieved.
+     * @param {number} targetRow The row number containing the values to be retrieved.
+     * @param {Array<string>} ignoredHeaders An array of header names to be excluded from the result.
+     * @param {number} [headersRowNumber=5] The row index of the headers (default is 5, but can be set to any row).
+     * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
+     */
+    _getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [], headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
-        const headerRow = sheet.getRange(5, 1, 1, lastColumn).getValues()[0];
-        const referenceRow = sheet.getRange(deviceRow, 1, 1, lastColumn).getValues()[0];
+        const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
+        const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
 
         const orderedValues = [];
 
@@ -65,7 +78,7 @@ const UpdateTechDeviceService = {
         return orderedValues;
     },
 
-    _updateCrudRowByPairs({ sheet, targetRow, headerRowIndex, startCol, orderedPairs }) {
+    _updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
