@@ -121,6 +121,7 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     Logger.log(`inputValue: "${inputValue}"`);
     Logger.log(`targetRow: ${editedRow}`);
     Logger.log(`ignoredHeaders count: ${ignoredHeaders.length}`);
+    Logger.log(`ignoredHeaders: [\n  ${ignoredHeaders.join(',\n  ')}\n]`);
 
     try {
         UpdateTechDeviceService.updateCrudRowByKey({

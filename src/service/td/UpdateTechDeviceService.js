@@ -65,19 +65,30 @@ const UpdateTechDeviceService = {
         return orderedValues;
     },
 
-    updateCrudRowByPairs({sheet, targetRow, headerRowIndex = 5, startCol = 6, orderedPairs}) {
+    updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
+
+        Logger.log(`🔁 Starting updateCrudRowByPairs for row ${targetRow}`);
+        Logger.log(`📦 Ordered pairs to write: ${orderedPairs.length}`);
+
+        const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
+        Logger.log(`📄 Key-Value Pairs:\n${preview}`);
+
+        let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
             const relativeIndex = headers.indexOf(header);
             if (relativeIndex === -1) {
-                Logger.log(`Header '${header}' not found — skipping.`);
+                Logger.log(`❌ Header '${header}' not found — skipping.`);
                 continue;
             }
 
             const col = startCol + relativeIndex;
             sheet.getRange(targetRow, col).setValue(value);
+            writtenCount++;
         }
+
+        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     }
 };
