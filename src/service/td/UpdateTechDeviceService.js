@@ -20,19 +20,17 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Found source row ${sourceRow} for key '${inputValue}'.`);
 
-        const values = this.getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
-        Logger.log(`Retrieved ${values.length} values to copy from source row.`);
+        const orderedPairs = this.getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
+        Logger.log(`Retrieved ${orderedPairs.length} key-value pairs from source row.`);
 
-        const valuesMap = Object.fromEntries(values);
-        Logger.log(`Constructed valuesMap with keys: [${Object.keys(valuesMap).join(", ")}].`);
-
-        this.updateCrudRowByMap({
+        this.updateCrudRowByPairs({
             sheet,
             targetRow,
             headerRowIndex: config.headerRow,
             startCol: config.startCol,
-            valuesMap
+            orderedPairs
         });
+
         Logger.log(`Updated target row ${targetRow} in sheet '${sheet.getName()}'.`);
     },
 
@@ -67,19 +65,19 @@ const UpdateTechDeviceService = {
         return orderedValues;
     },
 
-    updateCrudRowByMap({sheet, targetRow, headerRowIndex = 5, startCol = 6, valuesMap}) {
+    updateCrudRowByPairs({sheet, targetRow, headerRowIndex = 5, startCol = 6, orderedPairs}) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
-        for (const [key, value] of Object.entries(valuesMap)) {
-            const relativeIndex = headers.indexOf(key);
+        for (const [header, value] of orderedPairs) {
+            const relativeIndex = headers.indexOf(header);
             if (relativeIndex === -1) {
-                Logger.log(`Header '${key}' not found in target sheet – skipping.`);
+                Logger.log(`Header '${header}' not found — skipping.`);
                 continue;
             }
 
-            const absoluteCol = startCol + relativeIndex;
-            sheet.getRange(targetRow, absoluteCol).setValue(value);
+            const col = startCol + relativeIndex;
+            sheet.getRange(targetRow, col).setValue(value);
         }
     }
 };
