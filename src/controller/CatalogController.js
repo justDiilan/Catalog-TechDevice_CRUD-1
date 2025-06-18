@@ -45,6 +45,7 @@ function onEdit_checkBoxCatalog(e) {
 
 
 
+
 function onEdit_inputIdCatalog(e) {
   const cfg = getInputIdCatalogCfg_();  // читаємо конфіг
 

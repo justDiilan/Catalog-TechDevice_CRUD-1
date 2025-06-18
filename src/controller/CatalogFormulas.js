@@ -57,7 +57,7 @@ function CFG_EditCatalog(triggerSheetName, triggerCellA1) {
 
 
 /**
- * Зчитує формулу в Аркуш9!D1 і повертає
+ * Зчитує формулу в Аркуш9!D1 та повертає
  *   { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1005' }.
  */
 function getEditCatalogCfg_() {
@@ -66,16 +66,17 @@ function getEditCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_EditCatalog`);
 
-  /* очікуємо: =CFG_EditCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1005) */
+  // Використовуємо правильний регулярний вираз для аналізу формули
   const re = /CFG_EditCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*\)/i;
   const m  = formula.match(re);
   if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
   return {
-    sheetName:     m[1],        // 'CRUD КАТАЛОГ'
-    chkCellA1:     m[4],        // 'D1005'
+    sheetName:     m[1],       // 'CRUD КАТАЛОГ'
+    chkCellA1:     m[4],       // 'D1005'
   };
 }
+
 
 
 
