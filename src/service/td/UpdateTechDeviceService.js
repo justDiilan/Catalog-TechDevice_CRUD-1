@@ -76,18 +76,29 @@ const UpdateTechDeviceService = {
         const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
         Logger.log(`📄 Key-Value Pairs:\n${preview}`);
 
+        let currentSearchIndex = 0;
         let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
-            const relativeIndex = headers.indexOf(header);
-            if (relativeIndex === -1) {
-                Logger.log(`❌ Header '${header}' not found — skipping.`);
+            // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
+            let foundIndex = -1;
+            for (let i = currentSearchIndex; i < headers.length; i++) {
+                if (headers[i] === header) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            if (foundIndex === -1) {
+                Logger.log(`❌ Header '${header}' not found (after index ${currentSearchIndex}) — skipping.`);
                 continue;
             }
 
-            const col = startCol + relativeIndex;
+            const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
+
+            currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
         }
 
         Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
