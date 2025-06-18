@@ -42,16 +42,17 @@ function getAddRowCatalogCfg_() {
 
 /**
  * Конфіґ для onEdit_checkBoxCatalog.
- * Приклад у D1: =CFG_EditCatalog("CRUD КАТАЛОГ";"D1005")
+ * Приклад у D1: =CFG_EditCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1005)
  *
- * @param {Range} triggerSheetAnyCell   будь-яка клітинка триґер-аркуша
- * @param {Range} triggerCheckBox       сам чекбокс
- * @return {string}                     "OK"
+ * @param {string} triggerSheetName  аркуш із чекбоксом
+ * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
+ * @return {string}                  "OK" (маркер успіху)
  * @customfunction
  */
-function CFG_EditCatalog(triggerSheetAnyCell, triggerCheckBox) {
+function CFG_EditCatalog(triggerSheetName, triggerCellA1) {
   return "OK";
 }
+
 
 
 
@@ -65,13 +66,17 @@ function getEditCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_EditCatalog`);
 
-  /* очікуємо: =CFG_EditCatalog('CRUD КАТАЛОГ'!D5 ; 'CRUD КАТАЛОГ'!D1005) */
+  /* очікуємо: =CFG_EditCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1005) */
   const re = /CFG_EditCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*\)/i;
   const m  = formula.match(re);
   if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  return { sheetName: m[1], chkCellA1: m[4] };
+  return {
+    sheetName:     m[1],        // 'CRUD КАТАЛОГ'
+    chkCellA1:     m[4],        // 'D1005'
+  };
 }
+
 
 
 

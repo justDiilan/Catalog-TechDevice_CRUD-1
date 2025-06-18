@@ -23,14 +23,14 @@ function onEdit_addRowCatalog(e) {
 
 
 function onEdit_checkBoxCatalog(e) {
-  const { sheetName, cellA1 } = getEditCatalogCfg_();  // читаємо конфіґ
+  const { sheetName, chkCellA1 } = getEditCatalogCfg_();  // читаємо конфіґ
 
   const rng = e.range;
   const sh  = rng.getSheet();
 
   if (sh.getName() !== sheetName) return;
 
-  if (rng.getA1Notation() === cellA1 && rng.isChecked()) {
+  if (rng.getA1Notation() === chkCellA1 && rng.isChecked()) {
     const ui  = SpreadsheetApp.getUi();
     const res = ui.alert(
       'Редагування',
