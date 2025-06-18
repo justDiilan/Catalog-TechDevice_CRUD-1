@@ -1,78 +1,72 @@
 /**
  * Конфіґ для onEdit_addRowCatalog.
- * Приклад використання в комірці: =CFG_AddRowCatalog("CRUD КАТАЛОГ";"D1000")
+ * Приклад: =CFG_AddRowCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1000)
  *
- * @param {string} triggerSheetName  аркуш із чекбоксом
- * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
- * @return {string}                  "OK" (маркер успіху)
+ * @param {Range} triggerSheetAnyCell   будь-яка клітинка триґер-аркуша
+ * @param {Range} triggerCheckBox       сам чекбокс
+ * @return {string}                     "OK"
  * @customfunction
  */
-function CFG_AddRowCatalog(triggerSheetName, triggerCellA1) {
+function CFG_AddRowCatalog(triggerSheetAnyCell, triggerCheckBox) {
   return "OK";
 }
 
 
+
 /**
- * Розбирає формулу в Аркуш9!C1 і повертає параметри.
- * @return {{sheetName:string, cellA1:string}}
+ * Зчитує формулу з Аркуш9!C1 та повертає { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1000' }.
  */
 function getAddRowCatalogCfg_() {
-  const CONFIG_CELL = 'Аркуш9!C1';
-  const cfgRange   = SpreadsheetApp.getActive().getRange(CONFIG_CELL);
-  const formula    = cfgRange.getFormula();                  // текст формули
+  const CELL = 'Аркуш9!C1';
+  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  if (!formula) throw new Error(`У ${CONFIG_CELL} немає формули CFG_AddRowCatalog`);
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_AddRowCatalog`);
 
-  // виловлюємо два аргументи у лапках, розділені ;
-  const re = /CFG_AddRowCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  /* очікуємо: =CFG_AddRowCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1000) */
+  const re = /CFG_AddRowCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*\)/i;
   const m  = formula.match(re);
-  if (!m)  throw new Error(`Не можу розібрати формулу в ${CONFIG_CELL}`);
+  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  return { sheetName: m[1], cellA1: m[2] };
+  return { sheetName: m[1], chkCellA1: m[4] };
 }
+
 
 
 // #2
 
 /**
  * Конфіґ для onEdit_checkBoxCatalog.
- * Приклад у D1:  =CFG_EditCatalog("CRUD КАТАЛОГ";"D1005")
+ * Приклад у D1: =CFG_EditCatalog("CRUD КАТАЛОГ";"D1005")
  *
- * @param {string} triggerSheetName аркуш із чекбоксом
- * @param {string} triggerCellA1    A1-адреса чекбокс-комірки
- * @return {string}                 "OK" (маркер успіху)
+ * @param {Range} triggerSheetAnyCell   будь-яка клітинка триґер-аркуша
+ * @param {Range} triggerCheckBox       сам чекбокс
+ * @return {string}                     "OK"
  * @customfunction
  */
-function CFG_EditCatalog(triggerSheetName, triggerCellA1) {
+function CFG_EditCatalog(triggerSheetAnyCell, triggerCheckBox) {
   return "OK";
 }
 
 
+
 /**
- * Зчитує та розбирає формулу в Аркуш9!D1.
- * Повертає {sheetName, cellA1}.
- *
- * @throws {Error} якщо формулу не знайдено або не вдалось розпарсити.
+ * Зчитує формулу в Аркуш9!D1 і повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1005' }.
  */
 function getEditCatalogCfg_() {
-  const CONFIG_CELL = 'Аркуш9!D1';
-  const cfgRange    = SpreadsheetApp.getActive().getRange(CONFIG_CELL);
-  const formula     = cfgRange.getFormula();
+  const CELL = 'Аркуш9!D1';
+  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  if (!formula) {
-    throw new Error(`У ${CONFIG_CELL} немає формули CFG_EditCatalog`);
-  }
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_EditCatalog`);
 
-  // Виловлюємо два рядкові аргументи, розділені крапкою-з комою
-  const re = /CFG_EditCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  /* очікуємо: =CFG_EditCatalog('CRUD КАТАЛОГ'!D5 ; 'CRUD КАТАЛОГ'!D1005) */
+  const re = /CFG_EditCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*\)/i;
   const m  = formula.match(re);
+  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  if (!m) {
-    throw new Error(`Не можу розібрати формулу в ${CONFIG_CELL}`);
-  }
-
-  return { sheetName: m[1], cellA1: m[2] };
+  return { sheetName: m[1], chkCellA1: m[4] };
 }
+
 
 
 
@@ -80,79 +74,48 @@ function getEditCatalogCfg_() {
 
 
 /**
+ * Конфіґ для onEdit_inputIdCatalog.
+ * Приклад: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!G2:M2 ; 1 ; "{H5:P5;E13:I14}" ; 'CRUD КАТАЛОГ'!F5 ; 'CRUD КАТАЛОГ'!C3:V7)
+ *
+ * @param {Range} triggerSheetAnyCell    будь-яка клітинка триґер-аркуша
+ * @param {Range} triggerRangeBlock      діапазон стовпців для блоків
+ * @param {Number} triggerRow            номер рядка для перевірки
+ * @param {String} blockRanges           діапазони блоків (в текстовому вигляді)
+ * @param {Range} triggerIgnoreCol       стовпці, які потрібно ігнорувати
+ * @param {Range} triggerRowRange        діапазон рядків
+ * @return {string}                      "OK"
  * @customfunction
- * =CFG_InputIdCatalog("CRUD КАТАЛОГ";"КАТАЛОГ";"1005:1009";6;"[F:N;CM:DI;DM:GF;GH:GW]";"[DH]")
- * Просто повертає "OK" — потрібна, щоб конфіг був видимий Apps Script-у.
  */
-function CFG_InputIdCatalog(triggerSheet, sourceSheet, targetRows,
-                            triggerCol, blockRanges, ignoreCols) {
+function UpdateKey_CFG(triggerSheetAnyCell, triggerRangeBlock, triggerRow, blockRanges, triggerIgnoreCol, triggerRowRange) {
   return "OK";
 }
 
 
-/* ===== util ===== */
-const A_CODE = 'A'.charCodeAt(0);
-
-/** A->1, Z->26, AA->27 … */
-function colLetterToNumber_(letters) {
-  let n = 0;
-  letters = letters.toUpperCase().trim();
-  for (let i = 0; i < letters.length; i++) {
-    n = n * 26 + (letters.charCodeAt(i) - A_CODE + 1);
-  }
-  return n;
-}
-
-/** "1005:1009" → [1005,1006,1007,1008,1009] */
-function parseRowRange_(txt) {
-  const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
-  const out = [];
-  for (let i = a; i <= b; i++) out.push(i);
-  return out;
-}
-
-/** "[F:N;CM:DI]" → [[6,14],[91,113]] */
-function parseBlockRanges_(txt) {
-  return txt
-    .replace(/[\[\]]/g, '')
-    .split(';')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .map(pair => {
-      const [l, r] = pair.split(':').map(t => t.trim());
-      return [colLetterToNumber_(l), colLetterToNumber_(r)];
-    });
-}
-
-/** "[DH;ZZ]" → [112,702] */
-function parseIgnoreCols_(txt) {
-  return txt
-    .replace(/[\[\]]/g, '')
-    .split(/[,;]+/)
-    .map(s => s.trim())
-    .filter(Boolean)
-    .map(colLetterToNumber_);
-}
-
-/** Читає формулу з Аркуш9!E1 і повертає обʼєкт-конфіг. */
+/**
+ * Зчитує формулу з Аркуш9!E1 і повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerRangeBlock: 'G2:M2', triggerRow: 1, blockRanges: ['H5:P5', 'E13:I14'], triggerIgnoreCol: 'F5', triggerRowRange: 'C3:V7' }
+ */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
-  const fmla = SpreadsheetApp.getActive().getRange(CELL).getFormula();
-  if (!fmla) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
+  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  const re = /CFG_InputIdCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
-  const m  = fmla.match(re);
+  if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
+
+  /* очікуємо: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!G2:M2 ; 1 ; "{H5:P5;E13:I14}" ; 'CRUD КАТАЛОГ'!F5 ; 'CRUD КАТАЛОГ'!C3:V7) */
+  const re = /UpdateKey_CFG\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+:\w+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+:\w+\d+)\s*\)/i;
+  const m  = formula.match(re);
   if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
   return {
     sheetName:     m[1],
-    srcSheetName:  m[2],
-    targetRows:    parseRowRange_(m[3]),
-    triggerCol:    parseInt(m[4], 10),
-    blocks:        parseBlockRanges_(m[5]),
-    ignoreCols:    parseIgnoreCols_(m[6]),
+    triggerRangeBlock:  m[2],
+    triggerRow:    parseInt(m[5], 10),
+    blockRanges:   m[6].split(';').map(x => x.trim()),   // розбиваємо діапазони блоків
+    triggerIgnoreCol:  m[7],
+    triggerRowRange:   m[8]
   };
 }
+
 
 
 // 4
