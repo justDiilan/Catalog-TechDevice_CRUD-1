@@ -10,7 +10,7 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Source sheet '${config.sourceSheetName}' found.`);
 
-        const sourceRow = this.findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
+        const sourceRow = this._findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
         if (!sourceRow) {
             Logger.log(`No row found in source sheet '${config.sourceSheetName}' for key '${inputValue}'. Clearing target row ${targetRow}.`);
             const clearRange = sheet.getRange(targetRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
@@ -20,10 +20,10 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Found source row ${sourceRow} for key '${inputValue}'.`);
 
-        const orderedPairs = this.getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
+        const orderedPairs = this._getOrderedValuesToCopy(sourceSheet, sourceRow, ignoredHeaders);
         Logger.log(`Retrieved ${orderedPairs.length} key-value pairs from source row.`);
 
-        this.updateCrudRowByPairs({
+        this._updateCrudRowByPairs({
             sheet,
             targetRow,
             headerRowIndex: config.headerRow,
@@ -34,7 +34,7 @@ const UpdateTechDeviceService = {
         Logger.log(`Updated target row ${targetRow} in sheet '${sheet.getName()}'.`);
     },
 
-    findRowByValueInColumn(sheet, value, columnIndex) {
+    _findRowByValueInColumn(sheet, value, columnIndex) {
         const lastRow = sheet.getLastRow();
         const values = sheet.getRange(1, columnIndex, lastRow, 1).getValues();
 
@@ -48,7 +48,7 @@ const UpdateTechDeviceService = {
         return null;
     },
 
-    getOrderedValuesToCopy(sheet, deviceRow, ignoredHeaders = []) {
+    _getOrderedValuesToCopy(sheet, deviceRow, ignoredHeaders = []) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(5, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(deviceRow, 1, 1, lastColumn).getValues()[0];
@@ -65,7 +65,7 @@ const UpdateTechDeviceService = {
         return orderedValues;
     },
 
-    updateCrudRowByPairs({ sheet, targetRow, headerRowIndex, startCol, orderedPairs }) {
+    _updateCrudRowByPairs({ sheet, targetRow, headerRowIndex, startCol, orderedPairs }) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
