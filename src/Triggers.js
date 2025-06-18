@@ -17,7 +17,7 @@ function initTriggers() {
     createUpdateTechDeviceTrigger(spreadsheet, summary);
 
     /* CATALOG */
-    createAddRowCatalogTrigger(spreadsheet, summary);
+
 
     createCheckBoxCatalogTrigger(spreadsheet, summary);
 
