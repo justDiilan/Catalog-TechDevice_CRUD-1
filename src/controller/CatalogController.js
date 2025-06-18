@@ -47,38 +47,30 @@ function onEdit_inputIdCatalog(e) {
   if (!lock.tryLock(0)) return;
 
   try {
-    const sheetName    = 'CRUD КАТАЛОГ';
-    const srcSheetName = 'КАТАЛОГ';
-    const targetRows   = [1005, 1006, 1007, 1008, 1009];
-    const triggerCol   = 6;         // F
+    /* ---- читаємо конфіг ---- */
+    const cfg = getInputIdCatalogCfg_();
 
-    const BLOCK1_START    = 6,   BLOCK1_END    = 14;
-    const BLOCK2_START    = 91,  BLOCK2_END    = 113;
-    const DUP_BLOCK_START = 117, DUP_BLOCK_END = 188;
-    const BLOCK3_START    = 190, BLOCK3_END    = 205;
-    const IGNORE_COL      = 112;
+    const rng = e.range;
+    const sh  = rng.getSheet();
+    if (sh.getName() !== cfg.sheetName) return;
 
-    const range = e.range;
-    const sh    = range.getSheet();
-    if (sh.getName() !== sheetName) return;
-
-    const row = range.getRow(), col = range.getColumn();
-    if (!targetRows.includes(row) || col !== triggerCol) return;
+    const row = rng.getRow(), col = rng.getColumn();
+    if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
 
     const id = (e.value || '').toString().trim();
     if (!id) return;
 
-    const ss     = SpreadsheetApp.getActiveSpreadsheet();
-    const src    = ss.getSheetByName(srcSheetName);
-    const srcHdr = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
-    const idCol  = srcHdr.indexOf('Артикул');
+    const ss       = SpreadsheetApp.getActiveSpreadsheet();
+    const src      = ss.getSheetByName(cfg.srcSheetName);
+    const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
+    const idCol    = srcHdr.indexOf('Артикул');
     if (idCol === -1) {
-      SpreadsheetApp.getUi().alert('У «КАТАЛОГ» не знайдено «Артикул».');
+      SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено «Артикул».`);
       return;
     }
 
-    const ids = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
-    let srcRow = ids.findIndex(r => (r[0] || '').toString().trim() === id);
+    const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
+    let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
     if (srcRow === -1) {
       safeClearRowCat(sh, row, 6, 5);
       return;
@@ -90,16 +82,11 @@ function onEdit_inputIdCatalog(e) {
 
     const hdrCounter = {};
     const out = tgtHdr.map((h, i) => {
-      const realCol = 6 + i;
-      const allow =
-        (
-          (realCol >= BLOCK1_START && realCol <= BLOCK1_END) ||
-          (realCol >= BLOCK2_START && realCol <= BLOCK2_END) ||
-          (realCol >= DUP_BLOCK_START && realCol <= DUP_BLOCK_END) ||
-          (realCol >= BLOCK3_START && realCol <= BLOCK3_END)
-        ) && realCol !== IGNORE_COL;
+      const realCol = 6 + i;                               // фактичний № колонки
+      const inBlock = cfg.blocks.some(([s, e]) => realCol >= s && realCol <= e);
+      const ignored = cfg.ignoreCols.includes(realCol);
 
-      if (!allow || !h) return '';
+      if (!inBlock || ignored || !h) return '';
 
       hdrCounter[h] = (hdrCounter[h] || 0) + 1;
       let found = 0;
@@ -113,10 +100,12 @@ function onEdit_inputIdCatalog(e) {
     });
 
     sh.getRange(row, 6, 1, out.length).setValues([out]);
+
   } finally {
     lock.releaseLock();
   }
 }
+
 
 function onEdit_deleteCatalogRow(e) {
   const sheet = e.range.getSheet();
