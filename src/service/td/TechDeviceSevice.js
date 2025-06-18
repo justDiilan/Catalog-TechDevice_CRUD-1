@@ -1,39 +1,4 @@
 const TechDeviceService = {
-        getSourceDataByKey({inputValue, config}) {
-            const ss = SpreadsheetApp.getActiveSpreadsheet();
-            const sourceSheet = ss.getSheetByName(config.sourceSheetName);
-
-            const sourceHeaders = sourceSheet.getRange(config.headerRow, 1, 1, sourceSheet.getLastColumn()).getValues()[0];
-            const idColIndex = sourceHeaders.indexOf("Чернетка назва тех пристрій");
-            if (idColIndex === -1) {
-                SpreadsheetApp.getUi().alert("Колонку 'Чернетка назва тех пристрій' не знайдено в '" + config.sourceSheetName + "'.");
-                return null;
-            }
-
-            const sourceData = sourceSheet.getRange(1, idColIndex + 1, sourceSheet.getLastRow()).getValues();
-            const foundRowIndex = sourceData.findIndex(row => (row[0] || "").toString().trim() === inputValue);
-
-            if (foundRowIndex === -1) return null;
-
-            return sourceSheet.getRange(foundRowIndex + 1, 1, 1, sourceSheet.getLastColumn()).getValues()[0];
-        },
-
-        updateCrudRowFromSourceRow({sourceRow, sheet, row, config}) {
-            const targetHeaders = sheet
-                .getRange(config.headerRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1)
-                .getValues()[0];
-
-            const sourceSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(config.sourceSheetName);
-            const sourceHeaders = sourceSheet.getRange(config.headerRow, 1, 1, sourceSheet.getLastColumn()).getValues()[0];
-
-            const updatedValues = targetHeaders.map(h => {
-                const idx = sourceHeaders.indexOf(h);
-                return idx !== -1 ? sourceRow[idx] : "";
-            });
-
-            sheet.getRange(row, config.startCol, 1, updatedValues.length).setValues([updatedValues]);
-        },
-
         updateTechDevices(selectedRows, config) {
             const ss = SpreadsheetApp.getActiveSpreadsheet();
             const calcSheet = ss.getSheetByName(config.calcSheetName);
