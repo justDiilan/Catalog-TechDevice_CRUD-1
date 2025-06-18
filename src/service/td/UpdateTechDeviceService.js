@@ -12,7 +12,9 @@ const UpdateTechDeviceService = {
 
         const sourceRow = this._findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
         if (!sourceRow) {
-            Logger.log(`No row found in source sheet '${config.sourceSheetName}' for key '${inputValue}'. Clearing target row ${targetRow}.`);
+            Logger.log(`No row found in source sheet '${config.sourceSheetName}' 
+            for key '${inputValue}'. Clearing target row ${targetRow}.`);
+
             const clearRange = sheet.getRange(targetRow, config.startCol, 1, sheet.getLastColumn() - config.startCol + 1);
             clearRange.clearContent();
             Logger.log(`Cleared range from column ${config.startCol} to ${sheet.getLastColumn()} at row ${targetRow}.`);
@@ -61,7 +63,8 @@ const UpdateTechDeviceService = {
      * @param {number} [headersRowNumber=5] The row index of the headers (default is 5, but can be set to any row).
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
-    _getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [], headersRowNumber = 5) {
+    _getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
+                                      headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
