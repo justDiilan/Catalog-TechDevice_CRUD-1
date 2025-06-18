@@ -19,8 +19,6 @@ function initTriggers() {
     /* CATALOG */
 
 
-    createCheckBoxCatalogTrigger(spreadsheet, summary);
-
     createInputIdCatalogTrigger(spreadsheet, summary);
 
     createDeleteCatalogTrigger(spreadsheet, summary);
@@ -65,17 +63,6 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
 
 /* CATALOG */
 
-
-function createCheckBoxCatalogTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_checkBoxCatalog";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}
 
 function createInputIdCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_inputIdCatalog";

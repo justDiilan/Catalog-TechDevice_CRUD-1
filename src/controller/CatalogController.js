@@ -21,22 +21,26 @@ function onEdit_addRowCatalog(e) {
 }
 
 function onEdit_checkBoxCatalog(e) {
-  const sheetName = 'CRUD КАТАЛОГ';
-  const chkCell   = 'D1005';
+  const { sheetName, cellA1 } = getEditCatalogCfg_();  // читаємо конфіґ
 
-  const range = e.range;
-  const sh = range.getSheet();
+  const rng = e.range;
+  const sh  = rng.getSheet();
+
   if (sh.getName() !== sheetName) return;
 
-  if (range.getA1Notation() === chkCell && range.isChecked()) {
-    const ui = SpreadsheetApp.getUi();
-    const res = ui.alert('Редагування', 'Ви хочете перенести зміни до «КАТАЛОГ»?', ui.ButtonSet.YES_NO);
-    if (res === ui.Button.YES) {
-      editFromCrudToResult_cat();
-    }
-    range.uncheck();
+  if (rng.getA1Notation() === cellA1 && rng.isChecked()) {
+    const ui  = SpreadsheetApp.getUi();
+    const res = ui.alert(
+      'Редагування',
+      'Ви хочете перенести зміни до «КАТАЛОГ»?',
+      ui.ButtonSet.YES_NO
+    );
+
+    if (res === ui.Button.YES) editFromCrudToResult_cat();
+    rng.uncheck();
   }
 }
+
 
 function onEdit_inputIdCatalog(e) {
   const lock = LockService.getScriptLock();
@@ -136,45 +140,4 @@ function onEdit_deleteCatalogRow(e) {
 
     e.range.uncheck();
   }
-}
-
-
-
-
-
-
-
-
-
-/**
- * Конфіґ для onEdit_addRowCatalog.
- * Приклад використання в комірці: =CFG_AddRowCatalog("CRUD КАТАЛОГ";"D1000")
- *
- * @param {string} triggerSheetName  аркуш із чекбоксом
- * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
- * @return {string}                  "OK" (маркер успіху)
- * @customfunction
- */
-function CFG_AddRowCatalog(triggerSheetName, triggerCellA1) {
-  return "OK";
-}
-
-
-/**
- * Розбирає формулу в Аркуш9!C1 і повертає параметри.
- * @return {{sheetName:string, cellA1:string}}
- */
-function getAddRowCatalogCfg_() {
-  const CONFIG_CELL = 'Аркуш9!C1';
-  const cfgRange   = SpreadsheetApp.getActive().getRange(CONFIG_CELL);
-  const formula    = cfgRange.getFormula();                  // текст формули
-
-  if (!formula) throw new Error(`У ${CONFIG_CELL} немає формули CFG_AddRowCatalog`);
-
-  // виловлюємо два аргументи у лапках, розділені ;
-  const re = /CFG_AddRowCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
-  const m  = formula.match(re);
-  if (!m)  throw new Error(`Не можу розібрати формулу в ${CONFIG_CELL}`);
-
-  return { sheetName: m[1], cellA1: m[2] };
 }
