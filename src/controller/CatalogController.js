@@ -1,11 +1,11 @@
 function onEdit_addRowCatalog(e) {
-  const { sheetName, cellA1 } = getAddRowCatalogCfg_(); // читаємо конфіґ
+  const { sheetName, triggerCellA1 } = getAddRowCatalogCfg_();  // читаємо конфіґ
 
-  const rng  = e.range;
-  const sh   = rng.getSheet();
+  const rng = e.range;
+  const sh  = rng.getSheet();
 
   if (sh.getName() === sheetName &&
-      rng.getA1Notation() === cellA1 &&
+      rng.getA1Notation() === triggerCellA1 &&
       rng.isChecked()) {
 
     const ui  = SpreadsheetApp.getUi();
@@ -19,6 +19,7 @@ function onEdit_addRowCatalog(e) {
     rng.uncheck();
   }
 }
+
 
 
 function onEdit_checkBoxCatalog(e) {

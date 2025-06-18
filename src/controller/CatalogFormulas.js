@@ -2,19 +2,21 @@
  * Конфіґ для onEdit_addRowCatalog.
  * Приклад: =CFG_AddRowCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1000)
  *
- * @param {Range} triggerSheetAnyCell   будь-яка клітинка триґер-аркуша
- * @param {Range} triggerCheckBox       сам чекбокс
- * @return {string}                     "OK"
+ * @param {string} triggerSheetName  аркуш із чекбоксом
+ * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
+ * @return {string}                  "OK" (маркер успіху)
  * @customfunction
  */
-function CFG_AddRowCatalog(triggerSheetAnyCell, triggerCheckBox) {
+function CFG_AddRowCatalog(triggerSheetName, triggerCellA1) {
   return "OK";
 }
 
 
 
+
 /**
- * Зчитує формулу з Аркуш9!C1 та повертає { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1000' }.
+ * Зчитує формулу з Аркуш9!C1 та повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'D1000' }.
  */
 function getAddRowCatalogCfg_() {
   const CELL = 'Аркуш9!C1';
@@ -22,13 +24,17 @@ function getAddRowCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_AddRowCatalog`);
 
-  /* очікуємо: =CFG_AddRowCatalog('CRUD КАТАЛОГ'!D3 ; 'CRUD КАТАЛОГ'!D1000) */
+  // Використовуємо правильний регулярний вираз для аналізу формули
   const re = /CFG_AddRowCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*\)/i;
   const m  = formula.match(re);
   if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  return { sheetName: m[1], chkCellA1: m[4] };
+  return {
+    sheetName:     m[1],       // 'CRUD КАТАЛОГ'
+    triggerCellA1: m[4],       // 'D1000'
+  };
 }
+
 
 
 
