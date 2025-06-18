@@ -65,11 +65,12 @@ const UpdateTechDeviceService = {
         return orderedValues;
     },
 
-    updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
+    updateCrudRowByPairs({ sheet, targetRow, headerRowIndex, startCol, orderedPairs }) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
         Logger.log(`🔁 Starting updateCrudRowByPairs for row ${targetRow}`);
+        Logger.log(`📥 Headers in CRUD sheet (from col ${startCol}): [\n  ${headers.join(',\n  ')}\n]`);
         Logger.log(`📦 Ordered pairs to write: ${orderedPairs.length}`);
 
         const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
