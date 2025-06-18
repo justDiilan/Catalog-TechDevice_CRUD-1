@@ -1,15 +1,22 @@
 function onEdit_addRowCatalog(e) {
-  const range = e.range;
-  const sheet = range.getSheet();
-  const cell = 'D1000';
+  const { sheetName, cellA1 } = getAddRowCatalogCfg_(); // читаємо конфіґ
 
-  if (sheet.getName() === "CRUD КАТАЛОГ" && range.getA1Notation() === cell && range.isChecked()) {
-    const ui = SpreadsheetApp.getUi();
-    const response = ui.alert("Додавання рядків", "Ви хочете додати рядки до 'КАТАЛОГ'?", ui.ButtonSet.YES_NO);
-    if (response === ui.Button.YES) {
-      addMultipleRowsByPrompt_cat();
-    }
-    range.uncheck();
+  const rng  = e.range;
+  const sh   = rng.getSheet();
+
+  if (sh.getName() === sheetName &&
+      rng.getA1Notation() === cellA1 &&
+      rng.isChecked()) {
+
+    const ui  = SpreadsheetApp.getUi();
+    const res = ui.alert(
+      'Додавання рядків',
+      "Ви хочете додати рядки до 'КАТАЛОГ'?",
+      ui.ButtonSet.YES_NO
+    );
+
+    if (res === ui.Button.YES) addMultipleRowsByPrompt_cat();
+    rng.uncheck();
   }
 }
 
@@ -129,4 +136,37 @@ function onEdit_deleteCatalogRow(e) {
 
     e.range.uncheck();
   }
+}
+
+
+
+
+
+
+
+/**
+ * Конфіґ для onEdit_addRowCatalog.
+ * Приклад використання в комірці: =CFG_AddRowCatalog("CRUD КАТАЛОГ";"D1000")
+ *
+ * @param {string} triggerSheetName  аркуш із чекбоксом
+ * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
+ * @return {string}                  "OK" (маркер успіху)
+ * @customfunction
+ */
+function CFG_AddRowCatalog(triggerSheetName, triggerCellA1) {
+  return "OK";
+}
+
+
+/**
+ * Конфіґ для onEdit_addRowCatalog.
+ * Приклад використання в комірці: =CFG_AddRowCatalog("CRUD КАТАЛОГ";"D1000")
+ *
+ * @param {string} triggerSheetName  аркуш із чекбоксом
+ * @param {string} triggerCellA1     A1-нотація чекбокс-комірки
+ * @return {string}                  "OK" (маркер успіху)
+ * @customfunction
+ */
+function CFG_AddRowCatalog(triggerSheetName, triggerCellA1) {
+  return "OK";
 }
