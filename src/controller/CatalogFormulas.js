@@ -116,13 +116,13 @@ function getInputIdCatalogCfg_() {
 
   // Логування: виводимо формулу
   Logger.log(`Читаємо формулу з ${CELL}: ${formula}`);
-  
+
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
   // Оновлений регулярний вираз для правильного парсингу
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
   const m = formula.match(re);
-  
+
   // Логування: перевіряємо, чи правильно зчитано регулярним виразом
   Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
 
@@ -154,6 +154,7 @@ function parseRowRange_(txt) {
   for (let i = a; i <= b; i++) out.push(i);
   return out;
 }
+
 
 
 
