@@ -106,31 +106,78 @@ function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, tar
 
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
-  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
+  const range = SpreadsheetApp.getActive().getRange(CELL);
+  const formula = range.getFormula();
   Logger.log(`Читаємо формулу з ${CELL}: ${formula}`);
 
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+)\s*\)/i;
-  const m = formula.match(re);
-  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
-  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Аркуш9');
-  const sourceSheetName = sheet.getRange(m[5]).getValue();
-  const targetRowsText = sheet.getRange(m[6]).getValue();
-  const triggerCol = parseInt(m[7], 10);
-  const blockRanges = sheet.getRange(m[8]).getValue();
-  const ignoreCols = sheet.getRange(m[9]).getValue();
+  // Забираємо все між дужками
+  const argsRaw = formula.match(/CFG_InputIdCatalog\s*\((.*)\)/i);
+  if (!argsRaw || argsRaw.length < 2) throw new Error(`Не можу розібрати аргументи функції в ${CELL}`);
+
+  // Розбиваємо по крапках з комою (Google Sheets формат)
+  const rawArgs = argsRaw[1].split(/\s*;\s*/);
+
+  if (rawArgs.length < 7) throw new Error(`Формула CFG_InputIdCatalog має замало аргументів`);
+
+  // Обробка аргументів
+  function parseArg(arg) {
+    arg = arg.trim();
+
+    // Якщо 'Лист'!A1 — парсимо його як координати
+    const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
+    if (sheetRefMatch) {
+      const sheetName = sheetRefMatch[1];
+      const a1 = sheetRefMatch[2];
+      return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
+    }
+
+    // Якщо просто A1, наприклад E2, H3
+    const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
+    if (cellRefMatch) {
+      return SpreadsheetApp.getActive().getRange(arg).getValue();
+    }
+
+    // Якщо рядок у лапках
+    const quoted = arg.match(/^["'](.*)["']$/);
+    if (quoted) return quoted[1];
+
+    // Якщо число
+    if (!isNaN(arg)) return parseInt(arg, 10);
+
+    return arg;
+  }
+
+  const [
+    triggerSheetName,
+    triggerCellA1,
+    sourceSheetName,
+    targetRowsText,
+    triggerCol,
+    blockRangesRaw,
+    ignoreColsRaw
+  ] = rawArgs.map(parseArg);
+
+  Logger.log(`triggerSheetName: ${triggerSheetName}`);
+  Logger.log(`triggerCellA1: ${triggerCellA1}`);
+  Logger.log(`sourceSheetName: ${sourceSheetName}`);
+  Logger.log(`targetRows: ${targetRowsText}`);
+  Logger.log(`triggerCol: ${triggerCol}`);
+  Logger.log(`blockRangesRaw: ${blockRangesRaw}`);
+  Logger.log(`ignoreColsRaw: ${ignoreColsRaw}`);
 
   return {
-    triggerSheetName: m[1],
-    triggerCellA1: m[2],
+    triggerSheetName,
+    triggerCellA1,
     sourceSheetName,
     targetRows: parseRowRange_(targetRowsText),
-    triggerCol,
-    blockRanges: parseBlockRanges(blockRanges),
-    ignoreCols: parseIgnoreCols(ignoreCols)
+    triggerCol: Number(triggerCol),
+    blockRanges: parseBlockRanges(blockRangesRaw),
+    ignoreCols: parseIgnoreCols(ignoreColsRaw)
   };
 }
+
 
 function parseRowRange_(txt) {
   const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
@@ -140,26 +187,33 @@ function parseRowRange_(txt) {
 }
 
 function parseBlockRanges(txt) {
-  if (!txt || typeof txt !== 'string') return [];
   return txt
-    .replace(/[\[\]]/g, '')  // Видаляємо квадратні дужки
-    .split(';')              // Розбиваємо на блоки
+    .replace(/[\[\]]/g, '')
+    .split(';')
     .map(range => range.trim())
-    .filter(range => range.length > 0);
+    .filter(Boolean)
+    .map(colRange => {
+      const [start, end] = colRange.split(':');
+      return [colToNum_(start), colToNum_(end)];
+    });
 }
 
-
 function parseIgnoreCols(txt) {
-  if (!txt || typeof txt !== 'string') return [];  // якщо пусто або не рядок — повернути пустий масив
   return txt
     .replace(/[\[\]]/g, '')
     .split(';')
     .map(col => col.trim())
-    .filter(col => col.length > 0);
+    .filter(Boolean)
+    .map(colToNum_);
 }
 
-
-
+function colToNum_(col) {
+  let num = 0;
+  for (let i = 0; i < col.length; i++) {
+    num = num * 26 + (col.charCodeAt(i) - 64);
+  }
+  return num;
+}
 
 
 
