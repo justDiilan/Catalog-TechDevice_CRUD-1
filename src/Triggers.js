@@ -51,7 +51,7 @@ function createUpdateKeyZoneTechDeviceTrigger(spreadsheet, summary) {
 }
 
 function createUpdateTechDeviceTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_UpdateTechDevice";
+    const triggerName = "onEdit_UpdateTechDeviceBtn";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
