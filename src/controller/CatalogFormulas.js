@@ -122,42 +122,42 @@ function getInputIdCatalogCfg_() {
   if (rawArgs.length < 7) throw new Error(`Формула CFG_InputIdCatalog має замало аргументів`);
 
   // Обробка аргументів
-  function parseArg(arg) {
-    arg = arg.trim();
+  function parseArg(arg, formulaSheet) {
+  arg = arg.trim();
 
-    // Якщо 'Лист'!A1 — парсимо його як координати
-    const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
-    if (sheetRefMatch) {
-      const sheetName = sheetRefMatch[1];
-      const a1 = sheetRefMatch[2];
-      return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
-    }
-
-    // Якщо просто A1, наприклад E2, H3
-    const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
-    if (cellRefMatch) {
-      return SpreadsheetApp.getActive().getRange(arg).getValue();
-    }
-
-    // Якщо рядок у лапках
-    const quoted = arg.match(/^["'](.*)["']$/);
-    if (quoted) return quoted[1];
-
-    // Якщо число
-    if (!isNaN(arg)) return parseInt(arg, 10);
-
-    return arg;
+  const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
+  if (sheetRefMatch) {
+    const sheetName = sheetRefMatch[1];
+    const a1 = sheetRefMatch[2];
+    return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
   }
 
-  const [
-    triggerSheetName,
-    triggerCellA1,
-    sourceSheetName,
-    targetRowsText,
-    triggerCol,
-    blockRangesRaw,
-    ignoreColsRaw
-  ] = rawArgs.map(parseArg);
+  const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
+  if (cellRefMatch) {
+    return formulaSheet.getRange(arg).getValue();
+  }
+
+  const quoted = arg.match(/^["'](.*)["']$/);
+  if (quoted) return quoted[1];
+
+  if (!isNaN(arg)) return parseInt(arg, 10);
+
+  return arg;
+}
+
+
+  const formulaSheet = range.getSheet();
+
+const [
+  triggerSheetName,
+  triggerCellA1,
+  sourceSheetName,
+  targetRowsText,
+  triggerCol,
+  blockRangesRaw,
+  ignoreColsRaw
+] = rawArgs.map(arg => parseArg(arg, formulaSheet));
+
 
   Logger.log(`triggerSheetName: ${triggerSheetName}`);
   Logger.log(`triggerCellA1: ${triggerCellA1}`);
