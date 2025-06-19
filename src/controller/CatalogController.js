@@ -46,61 +46,42 @@ function onEdit_checkBoxCatalog(e) {
 
 
 
-function onEdit_inputIdCatalog(e) {
-  const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
+/**
+ * Зчитує формулу з Аркуш9!E1 та повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
+ */
+function getInputIdCatalogCfg_() {
+  const CELL = 'Аркуш9!E1';
+  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  const rng = e.range;
-  const sh  = rng.getSheet();
-  if (sh.getName() !== cfg.triggerSheetName) return;
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  const row = rng.getRow(), col = rng.getColumn();
-  if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
+  const m = formula.match(re);
+  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  const id = (e.value || '').toString().trim();
-  if (!id) return;
+  // Читаємо значення з H2 і H3
+  const blockRanges = SpreadsheetApp.getActive().getRange('H2').getValue();
+  const ignoreCols = SpreadsheetApp.getActive().getRange('H3').getValue();
 
-  const ss       = SpreadsheetApp.getActiveSpreadsheet();
-  const src      = ss.getSheetByName(cfg.sourceSheetName);
-  const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
-  const idCol    = srcHdr.indexOf('Артикул');
-  if (idCol === -1) {
-    SpreadsheetApp.getUi().alert(`У «${cfg.sourceSheetName}» не знайдено «Артикул».`);
-    return;
-  }
-
-  const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
-  let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
-  if (srcRow === -1) {
-    safeClearRowCat(sh, row, 6, 5);
-    return;
-  }
-  srcRow += 1;
-
-  const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
-  const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
-
-  const hdrCounter = {};
-  const out = tgtHdr.map((h, i) => {
-    const realCol = 6 + i;                               // фактичний № колонки
-    const inBlock = cfg.blockRanges.some(([s, e]) => realCol >= s && realCol <= e);
-    const ignored = cfg.ignoreCols.includes(realCol);
-
-    if (!inBlock || ignored || !h) return '';
-
-    hdrCounter[h] = (hdrCounter[h] || 0) + 1;
-    let found = 0;
-    for (let j = 0; j < srcHdr.length; j++) {
-      if (srcHdr[j] === h) {
-        found++;
-        if (found === hdrCounter[h]) return srcVals[j];
-      }
-    }
-    return '';
-  });
-
-  sh.getRange(row, 6, 1, out.length).setValues([out]);
+  return {
+    triggerSheetName: m[1],               // 'CRUD КАТАЛОГ'
+    triggerCellA1: m[2],                  // 'C3'
+    sourceSheetName: m[3],                // 'КАТАЛОГ'
+    targetRows: parseRowRange_(m[4]),     // '1005:1009'
+    triggerCol: parseInt(m[5], 10),      // 6
+    blockRanges: blockRanges.split(';').map(x => x.trim()),   // Розділяємо на масив
+    ignoreCols: ignoreCols.split(';').map(x => x.trim())      // Розділяємо на масив
+  };
 }
 
+/** "1005:1009" → [1005,1006,1007,1008,1009] */
+function parseRowRange_(txt) {
+  const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
+  const out = [];
+  for (let i = a; i <= b; i++) out.push(i);
+  return out;
+}
 
 
 function onEdit_deleteCatalogRow(e) {
