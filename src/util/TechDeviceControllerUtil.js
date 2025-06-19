@@ -91,10 +91,10 @@ function highlightHeaderPairErrors(sheet, row) {
     }
 }
 
-function clearPreviousFormatting(sheet, rowIndices) {
-    const startCol = 15; // O
+function clearPreviousFormatting(sheet, rowIndices, startCol = 9) {
+    const totalCols = sheet.getLastColumn() - startCol + 1;
     rowIndices.forEach(row => {
-        sheet.getRange(row, startCol, 1, sheet.getLastColumn() - startCol + 1).setBackground(null);
+        sheet.getRange(row, startCol, 1, totalCols).setBackground(null);
     });
 }
 
@@ -120,4 +120,13 @@ function parseRowRangeInput(input, baseRow, maxRowOffset) {
         }
     }
     return Array.from(indices).sort((a, b) => a - b);
+}
+
+function columnLetterToNumber(letter) {
+    let col = 0;
+    letter = letter.toUpperCase();
+    for (let i = 0; i < letter.length; i++) {
+        col = col * 26 + (letter.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
+    }
+    return col;
 }
