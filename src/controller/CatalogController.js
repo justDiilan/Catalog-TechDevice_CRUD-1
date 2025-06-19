@@ -47,7 +47,7 @@ function onEdit_checkBoxCatalog(e) {
 
 
 function onEdit_inputIdCatalog(e) {
-  const cfg = getInputIdCatalogCfg_();  // читаємо конфіг
+  const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
 
   const rng = e.range;
   const sh  = rng.getSheet();
@@ -60,11 +60,11 @@ function onEdit_inputIdCatalog(e) {
   if (!id) return;
 
   const ss       = SpreadsheetApp.getActiveSpreadsheet();
-  const src      = ss.getSheetByName(cfg.srcSheetName);
+  const src      = ss.getSheetByName(cfg.sourceSheetName);
   const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
   const idCol    = srcHdr.indexOf('Артикул');
   if (idCol === -1) {
-    SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено «Артикул».`);
+    SpreadsheetApp.getUi().alert(`У «${cfg.sourceSheetName}» не знайдено «Артикул».`);
     return;
   }
 
@@ -82,7 +82,7 @@ function onEdit_inputIdCatalog(e) {
   const hdrCounter = {};
   const out = tgtHdr.map((h, i) => {
     const realCol = 6 + i;                               // фактичний № колонки
-    const inBlock = cfg.blocks.some(([s, e]) => realCol >= s && realCol <= e);
+    const inBlock = cfg.blockRanges.some(([s, e]) => realCol >= s && realCol <= e);
     const ignored = cfg.ignoreCols.includes(realCol);
 
     if (!inBlock || ignored || !h) return '';

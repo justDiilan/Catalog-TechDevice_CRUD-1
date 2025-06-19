@@ -87,25 +87,27 @@ function getEditCatalogCfg_() {
 
 /**
  * Конфіґ для onEdit_inputIdCatalog.
- * Приклад: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!G2:M2 ; 1 ; "{H5:P5;E13:I14}" ; 'CRUD КАТАЛОГ'!F5 ; 'CRUD КАТАЛОГ'!C3:V7)
+ * Приклад у E1: =UpdateKey_CFG('CRUD КАТАЛОГ' ; 'C3' ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "{F:N;CM:DI;DM:GF;GH:GW}" ; "[DH]")
  *
- * @param {Range} triggerSheetAnyCell    будь-яка клітинка триґер-аркуша
- * @param {Range} triggerRangeBlock      діапазон стовпців для блоків
- * @param {Number} triggerRow            номер рядка для перевірки
- * @param {String} blockRanges           діапазони блоків (в текстовому вигляді)
- * @param {Range} triggerIgnoreCol       стовпці, які потрібно ігнорувати
- * @param {Range} triggerRowRange        діапазон рядків
- * @return {string}                      "OK"
+ * @param {string} triggerSheetName   аркуш для триґера
+ * @param {string} triggerCellA1      клітинка для триґера
+ * @param {string} sourceSheetName    аркуш джерела
+ * @param {string} targetRows         діапазон рядків
+ * @param {number} triggerCol         триґерний стовпець
+ * @param {string} blockRanges        блоки діапазонів
+ * @param {string} ignoreCols         ігноровані стовпці
+ * @return {string}                   "OK"
  * @customfunction
  */
-function UpdateKey_CFG(triggerSheetAnyCell, triggerRangeBlock, triggerRow, blockRanges, triggerIgnoreCol, triggerRowRange) {
+function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetRows, triggerCol, blockRanges, ignoreCols) {
   return "OK";
 }
 
 
+
 /**
  * Зчитує формулу з Аркуш9!E1 і повертає
- *   { sheetName: 'CRUD КАТАЛОГ', triggerRangeBlock: 'G2:M2', triggerRow: 1, blockRanges: ['H5:P5', 'E13:I14'], triggerIgnoreCol: 'F5', triggerRowRange: 'C3:V7' }
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH'] }
  */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
@@ -113,20 +115,29 @@ function getInputIdCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
 
-  /* очікуємо: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!G2:M2 ; 1 ; "{H5:P5;E13:I14}" ; 'CRUD КАТАЛОГ'!F5 ; 'CRUD КАТАЛОГ'!C3:V7) */
-  const re = /UpdateKey_CFG\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+:\w+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+:\w+\d+)\s*\)/i;
-  const m  = formula.match(re);
-  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
+  const re = /UpdateKey_CFG\(\s*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*([0-9]+)[\s;]*"(.*?)"[\s;]*"(.*?)"\s*\)/i;
+  const m = formula.match(re);
+  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
   return {
-    sheetName:     m[1],
-    triggerRangeBlock:  m[2],
-    triggerRow:    parseInt(m[5], 10),
-    blockRanges:   m[6].split(';').map(x => x.trim()),   // розбиваємо діапазони блоків
-    triggerIgnoreCol:  m[7],
-    triggerRowRange:   m[8]
+    sheetName: m[1],
+    triggerCellA1: m[2],
+    sourceSheetName: m[3],
+    targetRows: parseRowRange_(m[4]),
+    triggerCol: parseInt(m[5], 10),
+    blockRanges: m[6].split(';').map(x => x.trim()),
+    ignoreCols: m[7].split(';').map(x => x.trim())
   };
 }
+
+/** "1005:1009" → [1005,1006,1007,1008,1009] */
+function parseRowRange_(txt) {
+  const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
+  const out = [];
+  for (let i = a; i <= b; i++) out.push(i);
+  return out;
+}
+
 
 
 
