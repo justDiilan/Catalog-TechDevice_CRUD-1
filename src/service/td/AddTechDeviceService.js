@@ -54,7 +54,9 @@ const AddTechDeviceService = {
                 );
                 return;
             } else {
-                clearPreviousFormatting(calcSheet, selectedRows); // очищення O:IM
+                const startCol = columnLetterToNumber('O');
+                Logger.log(`Column 'O' number is: ${startCol}`);
+                clearPreviousFormatting(calcSheet, selectedRows, startCol);
             }
 
             // ✅ Додавання даних
