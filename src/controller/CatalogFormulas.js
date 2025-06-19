@@ -140,11 +140,14 @@ function parseRowRange_(txt) {
 }
 
 function parseBlockRanges(txt) {
+  if (!txt || typeof txt !== 'string') return [];
   return txt
-    .replace(/[\[\]]/g, '')  // прибираємо []
-    .split(';')
-    .map(range => range.trim());
+    .replace(/[\[\]]/g, '')  // Видаляємо квадратні дужки
+    .split(';')              // Розбиваємо на блоки
+    .map(range => range.trim())
+    .filter(range => range.length > 0);
 }
+
 
 function parseIgnoreCols(txt) {
   if (!txt || typeof txt !== 'string') return [];  // якщо пусто або не рядок — повернути пустий масив
