@@ -147,11 +147,14 @@ function parseBlockRanges(txt) {
 }
 
 function parseIgnoreCols(txt) {
+  if (!txt || typeof txt !== 'string') return [];  // якщо пусто або не рядок — повернути пустий масив
   return txt
     .replace(/[\[\]]/g, '')
     .split(';')
-    .map(col => col.trim());
+    .map(col => col.trim())
+    .filter(col => col.length > 0);
 }
+
 
 
 
