@@ -10,7 +10,7 @@ const UpdateTechDeviceService = {
         }
         Logger.log(`Source sheet '${config.sourceSheetName}' found.`);
 
-        const sourceRow = this._findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
+        const sourceRow = DataSearchUtil.findRowByValueInColumn(sourceSheet, inputValue, config.sourceKeyCol);
         if (!sourceRow) {
             Logger.log(`No row found in source sheet '${config.sourceSheetName}' 
             for key '${inputValue}'. Clearing target row ${targetRow}.`);
@@ -104,19 +104,5 @@ const UpdateTechDeviceService = {
         }
 
         return orderedValues;
-    },
-
-    _findRowByValueInColumn(sheet, value, columnIndex) {
-        const lastRow = sheet.getLastRow();
-        const values = sheet.getRange(1, columnIndex, lastRow, 1).getValues();
-
-        for (let i = 0; i < values.length; i++) {
-            const currentValue = (values[i][0] || "").toString().trim();
-            if (currentValue === value) {
-                return i + 1;
-            }
-        }
-
-        return null;
     }
 };
