@@ -114,9 +114,9 @@ function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
   const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
+  if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
 
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
+  const re = /UpdateKey_CFG\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
   const m = formula.match(re);
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
