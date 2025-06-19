@@ -183,52 +183,52 @@ function onEdit_UpdateTechDeviceBtn(e) {
             "Ви хочете перенести зміни до 'Д пристроїв'?",
             ui.ButtonSet.YES_NO
         );
-
-        if (resp === ui.Button.YES) {
-            // Quick validation
-            const validation = sheet
-                .getRange(`C279:C283`)  // Validate rows 279-283
-                .getValues()
-                .flat();
-
-            const badRows = config.keyRows.filter(r => validation[r - config.keyRows[0]] === false);
-
-            if (badRows.length) {
-                Logger.log(`Validation failed for rows: ${badRows.join(', ')}`);
-                highlightValidationErrors(sheet, badRows); // Highlight errors
-                badRows.forEach(r => highlightHeaderPairErrors(sheet, r)); // Highlight header pair errors
-                ui.alert("❌ Validation error!", "There are errors in the data. Please fix them and try again.", ui.ButtonSet.OK);
-                range.uncheck(); // uncheck the checkbox
-                return;
-            }
-
-            // Prompt for which rows to update
-            const prompt = ui.prompt(
-                "Which rows to update?",
-                "Enter row numbers (e.g., 1,3:4 and 5)",
-                ui.ButtonSet.OK_CANCEL
-            );
-
-            if (prompt.getSelectedButton() !== ui.Button.OK) {
-                Logger.log("User canceled the input prompt.");
-                range.uncheck(); // uncheck the checkbox
-                return;
-            }
-
-            const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
-            if (!selectedRows.length) {
-                Logger.log("Invalid row selection! No valid rows selected.");
-                ui.alert("Invalid row selection! Please select valid row numbers.");
-                range.uncheck(); // uncheck the checkbox
-                return;
-            }
-
-            // Call service to update data
-            Logger.log(`Updating rows: ${selectedRows.join(', ')}`);
-            UpdateTechDeviceService.updateTechDeviceData(selectedRows, config);
+        if (resp !== ui.Button.YES) {
+            Logger.log("User declined update.");
+            range.uncheck();
+            return;
         }
 
-        range.uncheck(); // Uncheck the checkbox after execution
+        // Prompt: which rows to update
+        const prompt = ui.prompt(
+            "Які рядки оновити?",
+            "Введіть номери рядків (наприклад: 1,3:4 і 5)",
+            ui.ButtonSet.OK_CANCEL
+        );
+        if (prompt.getSelectedButton() !== ui.Button.OK) {
+            Logger.log("User canceled the input prompt.");
+            range.uncheck();
+            return;
+        }
+
+        const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
+        if (!selectedRows.length) {
+            Logger.log("Invalid row selection! No valid rows selected.");
+            ui.alert("❌ Невірний вибір рядків!", "Спробуйте ще раз.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`User selected rows to update: ${selectedRows.join(", ")}`);
+
+        // Validate only selected rows
+        const validation = sheet.getRange(`C279:C283`).getValues().flat();
+        const badRows = selectedRows.filter(r => validation[r - config.keyRows[0]] === false);
+
+        if (badRows.length) {
+            Logger.log(`Validation failed for selected rows: ${badRows.join(", ")}`);
+            highlightValidationErrors(sheet, badRows);
+            badRows.forEach(r => highlightHeaderPairErrors(sheet, r));
+            ui.alert("❌ Validation error!", "There are errors in the selected rows. Please fix them and try again.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`Validation passed. Updating rows: ${selectedRows.join(", ")}`);
+        UpdateTechDeviceService.updateTechDeviceData(selectedRows, config);
+        Logger.log("Update completed.");
+
+        range.uncheck();
 
     } catch (error) {
         Logger.log("Error in onEdit_UpdateTechDeviceBtn: " + error.message);
