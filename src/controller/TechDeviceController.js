@@ -193,14 +193,6 @@ function onEdit_UpdateTechDevice(e) {
     }
 }
 
-/**
- * DELETE
- */
-// todo: update cells and sheet names, update logic if needed and change service func
-function handleEditDeleteKeySearchBtn() {
-    /* перевіряємо чи дійсно була зміна у діапазоні в якому ми обираємо пристрій який треба видалити F284 і так далі */
-}
-
 /************************************************************************************************************/
 /**
  * @param {string}        resultSheetName  назва аркушу куди вставляємо
