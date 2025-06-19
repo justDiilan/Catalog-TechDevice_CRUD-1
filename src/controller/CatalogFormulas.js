@@ -87,7 +87,7 @@ function getEditCatalogCfg_() {
 
 /**
  * Конфіґ для onEdit_inputIdCatalog.
- * Приклад у E1: =UpdateKey_CFG('CRUD КАТАЛОГ' ; 'C3' ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "{F:N;CM:DI;DM:GF;GH:GW}" ; "[DH]")
+ * Приклад: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!D1005 ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "[F:N;CM:DI;DM:GF;GH:GW]" ; "[DH;M]")
  *
  * @param {string} triggerSheetName   аркуш для триґера
  * @param {string} triggerCellA1      клітинка для триґера
@@ -105,9 +105,10 @@ function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetR
 
 
 
+
 /**
  * Зчитує формулу з Аркуш9!E1 і повертає
- *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH'] }
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH', 'M'] }
  */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
@@ -120,13 +121,13 @@ function getInputIdCatalogCfg_() {
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
   return {
-    sheetName: m[1],
-    triggerCellA1: m[2],
-    sourceSheetName: m[3],
+    sheetName: m[1],                // 'CRUD КАТАЛОГ'
+    triggerCellA1: m[2],            // 'C3'
+    sourceSheetName: m[3],          // 'КАТАЛОГ'
     targetRows: parseRowRange_(m[4]),
-    triggerCol: parseInt(m[5], 10),
-    blockRanges: m[6].split(';').map(x => x.trim()),
-    ignoreCols: m[7].split(';').map(x => x.trim())
+    triggerCol: parseInt(m[5], 10), // 6
+    blockRanges: m[6].split(';').map(x => x.trim()), // ['F:N', 'CM:DI', 'DM:GF', 'GH:GW']
+    ignoreCols: m[7].split(';').map(x => x.trim())  // ['DH', 'M']
   };
 }
 

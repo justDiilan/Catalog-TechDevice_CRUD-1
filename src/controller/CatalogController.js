@@ -102,6 +102,7 @@ function onEdit_inputIdCatalog(e) {
 }
 
 
+
 function onEdit_deleteCatalogRow(e) {
   const { sheetName, chkCellA1 } = getDeleteCatalogCfg_();  // читаємо конфіг
 
