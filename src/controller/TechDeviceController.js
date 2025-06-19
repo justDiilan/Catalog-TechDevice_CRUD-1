@@ -138,56 +138,94 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     }
 }
 
-function onEdit_UpdateTechDevice(e) {
+function onEdit_UpdateTechDeviceBtn(e) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(0)) return;
 
     try {
-        const config = {
-            baseRow: 279,
-            headerRow: 5,
-            maxOffset: 5,
-            calcSheetName: "CRUD Д пристроїв",
-            resultSheetName: "Д пристроїв",
-            triggerCell: "D279"
-        };
-
         const range = e.range;
         const sheet = range.getSheet();
-        if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== config.triggerCell || !range.isChecked()) {
+
+        const config = {
+            keyRows: [279, 280, 281, 282, 283],
+            editCol: 10,  // колонка J на листі CRUD Д пристроїв — де вводиться ключ
+            sourceKeyCol: 5,  // колонка A на листі "Д пристроїв" — де шукати ключ
+            headerRow: 5,
+            startCol: 9,
+            calcSheetName: "CRUD Д пристроїв",
+            sourceSheetName: "Д пристроїв"
+        };
+
+        const ignoredHeaders = [
+            "Результати\nта перевірка",
+            "Функція технічна Чернетка",
+            "Хар-ки\nпристроїв",
+            "Хар-ки\nСенсорів",
+            "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+            "Всі сенсори Тести+валідація",
+            "ТЕХ Результат Всі сенсори",
+            "Дискретний",
+            "Що вимірюємо",
+            "Формула речовинин яку вимірюємо",
+            "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру",
+            "Міжнародна назва одиинці виміру українськаою"
+        ];
+
+        // Перевірка, чи натиснуто чекбокс в D279
+        if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== "D279" || !range.isChecked()) {
+            Logger.log("Edit not in target range or wrong sheet — exiting.");
             return;
         }
-
         const ui = SpreadsheetApp.getUi();
-
         const resp = ui.alert(
             "Редагування пристроїв",
             "Ви хочете перенести зміни до 'Д пристроїв'?",
             ui.ButtonSet.YES_NO
         );
-        if (resp !== ui.Button.YES) return range.uncheck();
+        if (resp === ui.Button.YES) {
+            // Швидка валідація
+            const validation = sheet
+                .getRange(`C279:C283`)  // Ось тут валідуємо лише для рядків 279-283
+                .getValues()
+                .flat();
 
-        const prompt = ui.prompt(
-            "Які пристрої редагувати?",
-            "Введіть номери (наприклад: 1,3:4)",
-            ui.ButtonSet.OK_CANCEL
-        );
-        if (prompt.getSelectedButton() !== ui.Button.OK) return range.uncheck();
+            const badRows = config.keyRows.filter(r => validation[r - config.keyRows[0]] === false);
 
-        const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.baseRow, config.maxOffset);
-        if (!selectedRows.length) {
-            ui.alert("Невірний вибір або поза межами 1–5.");
-            return range.uncheck();
+            if (badRows.length) {
+                highlightValidationErrors(sheet, badRows); // Підсвічуємо помилки
+                badRows.forEach(r => highlightHeaderPairErrors(sheet, r)); // Підсвічуємо пари заголовків з помилками
+                ui.alert("❌ Помилка валідації!", "Є помилки в даних. Виправте їх і спробуйте знову.", ui.ButtonSet.OK);
+                range.uncheck(); // скидаємо чекбокс
+                return;
+            }
+
+            // Запитуємо, які саме рядки оновити
+            const prompt = ui.prompt(
+                "Які рядки оновити?",
+                "Введіть номери рядків (наприклад: 1,3:4 і 5)",
+                ui.ButtonSet.OK_CANCEL
+            );
+
+            if (prompt.getSelectedButton() !== ui.Button.OK) {
+                range.uncheck(); // скидаємо чекбокс
+                return;
+            }
+
+            const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
+            if (!selectedRows.length) {
+                ui.alert("Невірний вибір рядків! Виберіть правильні номери рядків.");
+                range.uncheck(); // скидаємо чекбокс
+                return;
+            }
+
+            // Викликаємо сервіс для оновлення даних
+            UpdateTechDeviceService.updateTechDeviceData(selectedRows, config);
         }
 
-        const result = TechDeviceService.updateTechDevices(selectedRows, config);
-        if (result.successCount) {
-            ui.alert(`✅ Успішно оновлено: ${result.successCount}`);
-        } else {
-            ui.alert("⚠️ Жодного пристрою не оновлено.");
-        }
-
-        range.uncheck();
+        range.uncheck(); // скидаємо чекбокс після виконання
+    } catch (error) {
+        Logger.log("Error in onEdit_UpdateKeyZoneTechDevice: " + error.message);
     } finally {
         lock.releaseLock();
     }
