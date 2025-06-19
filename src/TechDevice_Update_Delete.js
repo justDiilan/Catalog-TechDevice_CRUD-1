@@ -176,7 +176,7 @@ function editFromCrudToResult_prist() {
   const resp = ui.prompt("Які пристрої редагувати?", "Введіть номери (наприклад: 1,3:4)", ui.ButtonSet.OK_CANCEL);
   if (resp.getSelectedButton() !== ui.Button.OK) return;
 
-  const inputRows = edit_parseInputToIndices_prist(resp.getResponseText(), baseRow, maxRowOffset);
+  const inputRows = parseRowRangeInput(resp.getResponseText(), baseRow, maxRowOffset);
   if (!inputRows.length) {
     ui.alert("Невірний вибір або поза межами 1–5."); return;
   }
@@ -313,30 +313,6 @@ function highlightHeaderPairErrors_prist(sheet, row) {
       }
     }
   }
-}
-
-/**
- * Парсинг введення номерів рядків (дублює логіку з addMultipleRowsByPrompt,
- * але з урахуванням меж 1–5)
- */
-function edit_parseInputToIndices_prist(input, baseRow, maxRowOffset) {
-  input = input.replace(/і/g, ",").replace(/ /g, "");
-  const parts = input.split(",");
-  const indices = new Set();
-  for (let part of parts) {
-    if (/^\d+$/.test(part)) {
-      const num = parseInt(part, 10);
-      if (num >= 1 && num <= maxRowOffset) indices.add(baseRow + num - 1);
-    } else if (/^(\d+)[\:-](\d+)$/.test(part)) {
-      const [, start, end] = part.match(/(\d+)[\:-](\d+)/);
-      let s = parseInt(start, 10), e = parseInt(end, 10);
-      if (s > e) [s, e] = [e, s];
-      for (let i = s; i <= e; i++) {
-        if (i >= 1 && i <= maxRowOffset) indices.add(baseRow + i - 1);
-      }
-    }
-  }
-  return Array.from(indices).sort((a, b) => a - b);
 }
 
 /******************************************************************
