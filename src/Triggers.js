@@ -19,8 +19,6 @@ function initTriggers() {
     /* CATALOG */
 
 
-    createInputIdCatalogTrigger(spreadsheet, summary);
-
     createDeleteCatalogTrigger(spreadsheet, summary);
 
     return summary;
@@ -64,16 +62,7 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
 /* CATALOG */
 
 
-function createInputIdCatalogTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_inputIdCatalog";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}
+
 
 function createDeleteCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_deleteCatalogRow";
