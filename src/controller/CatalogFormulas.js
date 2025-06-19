@@ -107,16 +107,16 @@ function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetR
 
 
 /**
- * Зчитує формулу з Аркуш9!C1 та повертає
- *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
+ * Зчитує формулу з Аркуш9!C1 і повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', chkCellA1: 'D1005', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH', 'M'] }
  */
 function getInputIdCatalogCfg_() {
-  const CELL = 'Аркуш9!E1';
+  const CELL = 'Аркуш9!C1';
   const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
   if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
 
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
+  const re = /UpdateKey_CFG\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
   const m = formula.match(re);
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
@@ -125,7 +125,7 @@ function getInputIdCatalogCfg_() {
 
   return {
     triggerSheetName: m[1],               // 'CRUD КАТАЛОГ'
-    triggerCellA1: m[2],                  // 'C3' (ігнорується, але підсвічується)
+    triggerCellA1: m[2],                  // 'C3'
     sourceSheetName: m[3],                // 'КАТАЛОГ'
     targetRows: parseRowRange_(m[4]),     // '1005:1009'
     triggerCol: parseInt(m[5], 10),      // 6

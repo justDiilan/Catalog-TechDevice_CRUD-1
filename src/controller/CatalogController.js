@@ -51,7 +51,7 @@ function onEdit_inputIdCatalog(e) {
 
   const rng = e.range;
   const sh  = rng.getSheet();
-  if (sh.getName() !== cfg.sheetName) return;
+  if (sh.getName() !== cfg.triggerSheetName) return;
 
   const row = rng.getRow(), col = rng.getColumn();
   if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
