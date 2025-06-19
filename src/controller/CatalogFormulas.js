@@ -107,8 +107,8 @@ function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetR
 
 
 /**
- * Зчитує формулу з Аркуш9!E1 і повертає
- *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH', 'M'] }
+ * Зчитує формулу з Аркуш9!C1 та повертає
+ *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
  */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
@@ -116,18 +116,21 @@ function getInputIdCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
 
-  const re = /UpdateKey_CFG\(\s*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*([0-9]+)[\s;]*"(.*?)"[\s;]*"(.*?)"\s*\)/i;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
   const m = formula.match(re);
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
+  const blockRanges = SpreadsheetApp.getActive().getRange('H2').getValue();
+  const ignoreCols = SpreadsheetApp.getActive().getRange('H3').getValue();
+
   return {
-    sheetName: m[1],                // 'CRUD КАТАЛОГ'
-    triggerCellA1: m[2],            // 'C3'
-    sourceSheetName: m[3],          // 'КАТАЛОГ'
-    targetRows: parseRowRange_(m[4]),
-    triggerCol: parseInt(m[5], 10), // 6
-    blockRanges: m[6].split(';').map(x => x.trim()), // ['F:N', 'CM:DI', 'DM:GF', 'GH:GW']
-    ignoreCols: m[7].split(';').map(x => x.trim())  // ['DH', 'M']
+    triggerSheetName: m[1],               // 'CRUD КАТАЛОГ'
+    triggerCellA1: m[2],                  // 'C3' (ігнорується, але підсвічується)
+    sourceSheetName: m[3],                // 'КАТАЛОГ'
+    targetRows: parseRowRange_(m[4]),     // '1005:1009'
+    triggerCol: parseInt(m[5], 10),      // 6
+    blockRanges: blockRanges.split(';').map(x => x.trim()),   // Розділяємо на масив
+    ignoreCols: ignoreCols.split(';').map(x => x.trim())      // Розділяємо на масив
   };
 }
 
