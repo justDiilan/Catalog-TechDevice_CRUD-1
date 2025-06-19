@@ -87,7 +87,7 @@ function getEditCatalogCfg_() {
 
 /**
  * Конфіґ для onEdit_inputIdCatalog.
- * Приклад: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!D1005 ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "[F:N;CM:DI;DM:GF;GH:GW]" ; "[DH;M]")
+ * Приклад: =CFG_InputIdCatalog('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!D1005 ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "[F:N;CM:DI;DM:GF;GH:GW]" ; "[DH;M]")
  *
  * @param {string} triggerSheetName   аркуш для триґера
  * @param {string} triggerCellA1      клітинка для триґера
@@ -99,7 +99,7 @@ function getEditCatalogCfg_() {
  * @return {string}                   "OK"
  * @customfunction
  */
-function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetRows, triggerCol, blockRanges, ignoreCols) {
+function CFG_InputIdCatalog(triggerSheetName, triggerCellA1, sourceSheetName, targetRows, triggerCol, blockRanges, ignoreCols) {
   return "OK";
 }
 
@@ -114,15 +114,27 @@ function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
   const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
 
-  if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
+  // Логування: виводимо формулу
+  Logger.log(`Читаємо формулу з ${CELL}: ${formula}`);
+  
+  if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  const re = /UpdateKey_CFG\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
+  // Оновлений регулярний вираз для правильного парсингу
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*;\s*"(.*?)"\s*;\s*"(.*?)"\s*\)/i;
   const m = formula.match(re);
+  
+  // Логування: перевіряємо, чи правильно зчитано регулярним виразом
+  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
+
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  // Читаємо значення з H2 і H3
+  // Читаємо значення з H2 та H3
   const blockRanges = SpreadsheetApp.getActive().getRange('H2').getValue();
   const ignoreCols = SpreadsheetApp.getActive().getRange('H3').getValue();
+
+  // Логування: виводимо значення з H2 та H3
+  Logger.log(`Значення з H2 (блоки): ${blockRanges}`);
+  Logger.log(`Значення з H3 (ігноровані стовпці): ${ignoreCols}`);
 
   return {
     triggerSheetName: m[1],               // 'CRUD КАТАЛОГ'
