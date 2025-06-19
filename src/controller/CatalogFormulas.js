@@ -136,14 +136,15 @@ function getInputIdCatalogCfg_() {
   Logger.log(`Значення з H2 (блоки): ${blockRanges}`);
   Logger.log(`Значення з H3 (ігноровані стовпці): ${ignoreCols}`);
 
+  // Розбір масивів
   return {
     triggerSheetName: m[1],               // 'CRUD КАТАЛОГ'
     triggerCellA1: m[2],                  // 'C3'
     sourceSheetName: m[3],                // 'КАТАЛОГ'
     targetRows: parseRowRange_(m[4]),     // '1005:1009'
     triggerCol: parseInt(m[5], 10),      // 6
-    blockRanges: blockRanges.split(';').map(x => x.trim()),   // Розділяємо на масив
-    ignoreCols: ignoreCols.split(';').map(x => x.trim())      // Розділяємо на масив
+    blockRanges: parseBlockRanges(blockRanges),   // Розбір блоку
+    ignoreCols: parseIgnoreCols(ignoreCols)      // Розбір ігнорованих стовпців
   };
 }
 
@@ -153,6 +154,22 @@ function parseRowRange_(txt) {
   const out = [];
   for (let i = a; i <= b; i++) out.push(i);
   return out;
+}
+
+/** Розбирає блоки діапазонів (наприклад, F:N, CM:DI тощо) */
+function parseBlockRanges(txt) {
+  return txt
+    .replace(/[\[\]]/g, '')  // Видаляємо квадратні дужки
+    .split(';')              // Розбиваємо на блоки
+    .map(range => range.trim());
+}
+
+/** Розбирає ігноровані колонки (наприклад, DH, M) */
+function parseIgnoreCols(txt) {
+  return txt
+    .replace(/[\[\]]/g, '')  // Видаляємо квадратні дужки
+    .split(';')              // Розбиваємо на окремі стовпці
+    .map(col => col.trim());
 }
 
 
