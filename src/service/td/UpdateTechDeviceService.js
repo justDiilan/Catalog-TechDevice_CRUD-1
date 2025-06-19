@@ -34,5 +34,43 @@ const UpdateTechDeviceService = {
         });
 
         Logger.log(`Updated target row ${targetRow} in sheet '${sheet.getName()}'.`);
+    },
+
+    updateTechDevices(selectedRows, config) {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const calcSheet = ss.getSheetByName(config.calcSheetName);
+        const sourceSheet = ss.getSheetByName(config.sourceSheetName);
+
+        selectedRows.forEach(crudRow => {
+            const key = calcSheet.getRange(crudRow, config.editCol).getValue().toString().trim();
+            if (!key) {
+                Logger.log(`⚠️ Empty key in row ${crudRow} — skipping.`);
+                return;
+            }
+
+            const destRow = DataSearchUtil.findRowByValueInColumn(sourceSheet, key, config.sourceKeyCol);
+            if (!destRow) {
+                Logger.log(`❌ Key '${key}' not found in column ${config.sourceKeyCol} of ${config.sourceSheetName}. Skipping row ${crudRow}.`);
+                return;
+            }
+
+            Logger.log(`🔍 Found match for key '${key}': CRUD row ${crudRow} → destination row ${destRow}`);
+
+            // 1. Очищення рядка у "базі" щоб переписати на свіжі дані
+            ClearUtil.clearRowContent(sourceSheet, destRow);
+            Logger.log(`Cleared destination row ${destRow}`);
+
+            // 2. Підготовка даних
+            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(calcSheet, crudRow, config.ignoredHeaders, config.headerRow);
+
+            // 3. Запис
+            DataFetchUtil.updateCrudRowByPairs({
+                sheet: sourceSheet,
+                targetRow: destRow,
+                headerRowIndex: config.headerRow,
+                startCol: config.startCol,
+                orderedPairs
+            });
+        });
     }
 };

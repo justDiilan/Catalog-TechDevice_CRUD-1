@@ -225,7 +225,7 @@ function onEdit_UpdateTechDeviceBtn(e) {
         }
 
         Logger.log(`Validation passed. Updating rows: ${selectedRows.join(", ")}`);
-        UpdateTechDeviceService.updateTechDeviceData(selectedRows, config);
+        UpdateTechDeviceService.updateTechDevices(selectedRows, config);
         Logger.log("Update completed.");
 
         range.uncheck();
