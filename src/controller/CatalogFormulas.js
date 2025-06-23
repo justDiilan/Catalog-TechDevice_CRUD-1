@@ -110,52 +110,24 @@ function getInputIdCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  // Забираємо все між дужками
-  const argsRaw = formula.match(/CFG_InputIdCatalog\s*\((.*)\)/i);
-  if (!argsRaw || argsRaw.length < 2) throw new Error(`Не можу розібрати аргументи функції в ${CELL}`);
+  // Оновлений регулярний вираз для правильної обробки формули
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  const m = formula.match(re);
 
-  // Розбиваємо по крапках з комою (Google Sheets формат)
-  const rawArgs = argsRaw[1].split(/\s*;\s*/);
+  // Логування: перевіряємо, чи правильно зчитано регулярним виразом
+  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
 
-  if (rawArgs.length < 7) throw new Error(`Формула CFG_InputIdCatalog має замало аргументів`);
+  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  // Обробка аргументів
-  function parseArg(arg, formulaSheet) {
-    arg = arg.trim();
+  // Обробка отриманих аргументів
+  const triggerSheetName = m[1];  // 'CRUD КАТАЛОГ'
+  const triggerCellA1 = m[2];     // 'C3'
+  const sourceSheetName = m[3];   // 'КАТАЛОГ'
+  const targetRowsText = m[4];    // '1005:1009'
+  const triggerCol = m[5];        // 6
+  const blockRangesRaw = m[6];    // 'F:N;CM:DI'
+  const ignoreColsRaw = m[7];     // 'DH;M'
 
-    const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
-    if (sheetRefMatch) {
-      const sheetName = sheetRefMatch[1];
-      const a1 = sheetRefMatch[2];
-      return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
-    }
-
-    const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
-    if (cellRefMatch) {
-      return formulaSheet.getRange(arg).getValue();
-    }
-
-    const quoted = arg.match(/^["'](.*)["']$/);
-    if (quoted) return quoted[1];
-
-    if (!isNaN(arg)) return parseInt(arg, 10);
-
-    return arg;
-  }
-
-  const formulaSheet = range.getSheet();
-
-  const [
-    triggerSheetName,
-    triggerCellA1,
-    sourceSheetName,
-    targetRowsText,
-    triggerCol,
-    blockRangesRaw,
-    ignoreColsRaw
-  ] = rawArgs.map(arg => parseArg(arg, formulaSheet));
-
-  // Логування отриманих значень
   Logger.log(`triggerSheetName: ${triggerSheetName}`);
   Logger.log(`triggerCellA1: ${triggerCellA1}`);
   Logger.log(`sourceSheetName: ${sourceSheetName}`);
@@ -210,6 +182,7 @@ function colToNum_(col) {
   }
   return num;
 }
+
 
 
 
