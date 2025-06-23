@@ -102,6 +102,10 @@ function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, tar
   return "OK";
 }
 
+/**
+ * Зчитує формулу з Аркуш9!E1 та повертає
+ *   { triggerSheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
+ */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
   const range = SpreadsheetApp.getActive().getRange(CELL);
@@ -111,7 +115,7 @@ function getInputIdCatalogCfg_() {
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
   // Оновлений регулярний вираз для правильної обробки формули
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
   const m = formula.match(re);
 
   // Логування: перевіряємо, чи правильно зчитано регулярним виразом
@@ -182,8 +186,6 @@ function colToNum_(col) {
   }
   return num;
 }
-
-
 
 
 
