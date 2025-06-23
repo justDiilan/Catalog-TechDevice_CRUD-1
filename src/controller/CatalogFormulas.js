@@ -118,50 +118,41 @@ function getInputIdCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  // Оновлений регулярний вираз для правильної обробки формули
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*\)/i;
   const m = formula.match(re);
-
-  // Логування: перевіряємо, чи правильно зчитано регулярним виразом
-  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
-
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  // Обробка отриманих аргументів
-  const triggerSheetName = m[1];  // 'CRUD КАТАЛОГ'
-  const triggerCellA1 = m[2];     // 'C3'
-  const sourceSheetName = m[3];   // 'КАТАЛОГ'
-  const targetRowsText = m[4];    // '1005:1009'
-  const triggerCol = m[5];        // 6
-  const blockRangesRaw = m[6];    // 'F:N;CM:DI'
-  const ignoreColsRaw = m[7];     // 'DH;M'
+  const [, triggerSheetName, triggerCellA1, sourceIdSheetName, sourceIdCellA1,
+    sourceSheetNameRaw, targetRowsRangeRaw, triggerColRaw, blockRangesRaw, ignoreColsRaw] = m;
 
-  Logger.log(`triggerSheetName: ${triggerSheetName}`);
-  Logger.log(`triggerCellA1: ${triggerCellA1}`);
-  Logger.log(`sourceSheetName: ${sourceSheetName}`);
-  Logger.log(`targetRows: ${targetRowsText}`);
-  Logger.log(`triggerCol: ${triggerCol}`);
-  Logger.log(`blockRangesRaw: ${blockRangesRaw}`);
-  Logger.log(`ignoreColsRaw: ${ignoreColsRaw}`);
+  const ss = SpreadsheetApp.getActive();
 
-  // Зчитуємо значення з E2, E3, E4, H2, H3
-  const blockRanges = SpreadsheetApp.getActive().getRange('H2').getValue();  // Блоки діапазонів
-  const ignoreCols = SpreadsheetApp.getActive().getRange('H3').getValue();   // Ігноровані стовпці
+  function evalArg(arg) {
+    arg = arg.trim();
+    if (/^".*"$/.test(arg) || /^'.*'$/.test(arg)) {
+      return arg.slice(1, -1); // знімаємо лапки
+    } else {
+      return ss.getRange(arg).getValue(); // читаємо значення з клітинки
+    }
+  }
 
-  // Логування значень з клітинок H2 та H3
-  Logger.log(`Значення з H2 (блоки): ${blockRanges}`);
-  Logger.log(`Значення з H3 (ігноровані стовпці): ${ignoreCols}`);
+  const sourceSheetName = evalArg(sourceSheetNameRaw);
+  const targetRowsText  = evalArg(targetRowsRangeRaw);
+  const triggerCol      = Number(evalArg(triggerColRaw));
+  const blockRanges     = parseBlockRanges(evalArg(blockRangesRaw));
+  const ignoreCols      = parseIgnoreCols(evalArg(ignoreColsRaw));
 
   return {
     triggerSheetName,
     triggerCellA1,
     sourceSheetName,
     targetRows: parseRowRange_(targetRowsText),
-    triggerCol: Number(triggerCol),
-    blockRanges: parseBlockRanges(blockRanges),
-    ignoreCols: parseIgnoreCols(ignoreCols)
+    triggerCol,
+    blockRanges,
+    ignoreCols
   };
 }
+
 
 function parseRowRange_(txt) {
   const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
