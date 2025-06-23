@@ -86,8 +86,7 @@ function getEditCatalogCfg_() {
 
 /**
  * Конфіґ для onEdit_inputIdCatalog.
- *
- * Формула: =CFG_InputIdCatalog('CRUD КАТАЛОГ'!C3; 'КАТАЛОГ'!C3; B1; B2; B3; H2; H3)
+ * Приклад: =CFG_InputIdCatalog('CRUD КАТАЛОГ'!C3 ; 'КАТАЛОГ'!C3 ; B1 ; B2 ; B3 ; H2 ; H3)
  *
  * @param {string} triggerSheetCell    посилання на клітинку на аркуші-тригері
  * @param {string} sourceIdCell        посилання на клітинку на аркуші-джерелі
@@ -102,7 +101,6 @@ function getEditCatalogCfg_() {
 function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, targetRowsRange, triggerCol, blockRangesRef, ignoreColsRef) {
   return "OK";
 }
-
 
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
@@ -123,42 +121,41 @@ function getInputIdCatalogCfg_() {
 
   // Обробка аргументів
   function parseArg(arg, formulaSheet) {
-  arg = arg.trim();
+    arg = arg.trim();
 
-  const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
-  if (sheetRefMatch) {
-    const sheetName = sheetRefMatch[1];
-    const a1 = sheetRefMatch[2];
-    return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
+    const sheetRefMatch = arg.match(/^'([^']+)'!([A-Za-z]+\d+)$/);
+    if (sheetRefMatch) {
+      const sheetName = sheetRefMatch[1];
+      const a1 = sheetRefMatch[2];
+      return SpreadsheetApp.getActive().getSheetByName(sheetName).getRange(a1).getValue();
+    }
+
+    const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
+    if (cellRefMatch) {
+      return formulaSheet.getRange(arg).getValue();
+    }
+
+    const quoted = arg.match(/^["'](.*)["']$/);
+    if (quoted) return quoted[1];
+
+    if (!isNaN(arg)) return parseInt(arg, 10);
+
+    return arg;
   }
-
-  const cellRefMatch = arg.match(/^([A-Za-z]+\d+)$/);
-  if (cellRefMatch) {
-    return formulaSheet.getRange(arg).getValue();
-  }
-
-  const quoted = arg.match(/^["'](.*)["']$/);
-  if (quoted) return quoted[1];
-
-  if (!isNaN(arg)) return parseInt(arg, 10);
-
-  return arg;
-}
-
 
   const formulaSheet = range.getSheet();
 
-const [
-  triggerSheetName,
-  triggerCellA1,
-  sourceSheetName,
-  targetRowsText,
-  triggerCol,
-  blockRangesRaw,
-  ignoreColsRaw
-] = rawArgs.map(arg => parseArg(arg, formulaSheet));
+  const [
+    triggerSheetName,
+    triggerCellA1,
+    sourceSheetName,
+    targetRowsText,
+    triggerCol,
+    blockRangesRaw,
+    ignoreColsRaw
+  ] = rawArgs.map(arg => parseArg(arg, formulaSheet));
 
-
+  // Логування отриманих значень
   Logger.log(`triggerSheetName: ${triggerSheetName}`);
   Logger.log(`triggerCellA1: ${triggerCellA1}`);
   Logger.log(`sourceSheetName: ${sourceSheetName}`);
@@ -177,7 +174,6 @@ const [
     ignoreCols: parseIgnoreCols(ignoreColsRaw)
   };
 }
-
 
 function parseRowRange_(txt) {
   const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
@@ -214,7 +210,6 @@ function colToNum_(col) {
   }
   return num;
 }
-
 
 
 

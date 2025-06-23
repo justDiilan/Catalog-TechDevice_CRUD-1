@@ -45,7 +45,6 @@ function onEdit_checkBoxCatalog(e) {
 
 
 
-
 function onEdit_inputIdCatalog(e) {
   const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
 
@@ -100,7 +99,6 @@ function onEdit_inputIdCatalog(e) {
 
   sh.getRange(row, 6, 1, out.length).setValues([out]);
 }
-
 
 function onEdit_deleteCatalogRow(e) {
   const { sheetName, chkCellA1 } = getDeleteCatalogCfg_();  // читаємо конфіг
