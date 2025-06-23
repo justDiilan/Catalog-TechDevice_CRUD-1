@@ -112,53 +112,61 @@ function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, tar
  */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
-  const range = SpreadsheetApp.getActive().getRange(CELL);
+  const sheet = SpreadsheetApp.getActive();
+  const range = sheet.getRange(CELL);
   const formula = range.getFormula();
-  Logger.log(`Читаємо формулу з ${CELL}: ${formula}`);
 
-  if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
+  Logger.log(`📥 Читаємо формулу з ${CELL}: ${formula}`);
 
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*\)/i;
+  if (!formula) throw new Error(`❌ У ${CELL} немає формули CFG_InputIdCatalog`);
+
+  // Парсимо формулу — підтримка як лапок, так і посилань
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*\)/i;
   const m = formula.match(re);
 
-  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
-
-  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
+  if (!m) throw new Error(`❌ Не можу розібрати формулу в ${CELL}`);
+  Logger.log(`🔍 Розібрана формула: ${JSON.stringify(m)}`);
 
   const triggerSheetName = m[1];
   const triggerCellA1 = m[2];
-  const sourceSheetNameCell = m[5];     // E2
-  const targetRowsRangeCell  = m[6];    // E3
-  const triggerColCell       = m[7];    // E4
-  const blockRangesRefCell   = m[8];    // H2
-  const ignoreColsRefCell    = m[9];    // H3
+  const sourceSheetNameCell = m[5].replace(/^"|"$/g, '');
+  const targetRowsRangeCell = m[6].replace(/^"|"$/g, '');
+  const triggerColCell = m[7].replace(/^"|"$/g, '');
+  const blockRangesRefCell = m[8].replace(/^"|"$/g, '');
+  const ignoreColsRefCell = m[9].replace(/^"|"$/g, '');
 
-  const sheet = range.getSheet();
-  const ss = SpreadsheetApp.getActive();
+  const getVal = a1 => sheet.getRange(a1).getValue().toString().trim();
 
-  const sourceSheetName = sheet.getRange(sourceSheetNameCell).getValue().toString().trim();
-  const targetRowsText  = sheet.getRange(targetRowsRangeCell).getValue().toString().trim();
-  const triggerCol      = Number(sheet.getRange(triggerColCell).getValue());
-  const blockRangesRaw  = sheet.getRange(blockRangesRefCell).getValue().toString().trim();
-  const ignoreColsRaw   = sheet.getRange(ignoreColsRefCell).getValue().toString().trim();
+  const sourceSheetName = getVal(sourceSheetNameCell);
+  const targetRowsText = getVal(targetRowsRangeCell);
+  const triggerCol = parseInt(getVal(triggerColCell), 10);
 
-  Logger.log(`📌 Параметри з клітинок:`);
-  Logger.log(`E2 (sourceSheetName): "${sourceSheetName}"`);
-  Logger.log(`E3 (targetRowsRange): "${targetRowsText}"`);
-  Logger.log(`E4 (triggerCol): ${triggerCol}`);
-  Logger.log(`H2 (blockRanges): "${blockRangesRaw}"`);
-  Logger.log(`H3 (ignoreCols): "${ignoreColsRaw}"`);
+  const rawBlockRanges = getVal(blockRangesRefCell);
+  const rawIgnoreCols = getVal(ignoreColsRefCell);
+
+  // Видаляємо частини типу 'Лист'!F:N
+  const blockRangesRaw = rawBlockRanges.replace(/'?[^']+'?!/g, '');
+  const ignoreColsRaw = rawIgnoreCols.replace(/'?[^']+'?!/g, '');
+
+  // Логування зчитаних параметрів
+  Logger.log('📌 Параметри з клітинок:');
+  Logger.log(`🔹 ${sourceSheetNameCell} (sourceSheetName): "${sourceSheetName}"`);
+  Logger.log(`🔹 ${targetRowsRangeCell} (targetRowsRange): "${targetRowsText}"`);
+  Logger.log(`🔹 ${triggerColCell} (triggerCol): ${triggerCol}`);
+  Logger.log(`🔹 ${blockRangesRefCell} (blockRanges очищені): "${blockRangesRaw}"`);
+  Logger.log(`🔹 ${ignoreColsRefCell} (ignoreCols очищені): "${ignoreColsRaw}"`);
 
   return {
     triggerSheetName,
     triggerCellA1,
     sourceSheetName,
     targetRows: parseRowRange_(targetRowsText),
-    triggerCol,
+    triggerCol: triggerCol,
     blockRanges: parseBlockRanges(blockRangesRaw),
     ignoreCols: parseIgnoreCols(ignoreColsRaw)
   };
 }
+
 
 
 function parseRowRange_(txt) {
