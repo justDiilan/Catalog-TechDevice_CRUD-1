@@ -85,90 +85,31 @@ function getEditCatalogCfg_() {
 // #3
 
 /**
- * Конфіґ для onEdit_inputIdCatalog.
- * Приклад: =CFG_InputIdCatalog('CRUD КАТАЛОГ'!C3 ; 'КАТАЛОГ'!C3 ; B1 ; B2 ; B3 ; H2 ; H3)
- *
- * @param {string} triggerSheetCell    посилання на клітинку на аркуші-тригері
- * @param {string} sourceIdCell        посилання на клітинку на аркуші-джерелі
- * @param {string} sourceSheetName     клітинка з назвою аркуша-джерела
- * @param {string} targetRowsRange     клітинка з текстом діапазону (наприклад, "1005:1009")
- * @param {number} triggerCol          номер колонки
- * @param {string} blockRangesRef      клітинка з текстовим описом блоків (наприклад, 'F:N;CM:DI')
- * @param {string} ignoreColsRef       клітинка з текстовим описом ігнорованих колонок (наприклад, 'DH;M')
- * @return {string} "OK"
  * @customfunction
+ * =CFG_InputIdCatalog("CRUD КАТАЛОГ";"КАТАЛОГ";"1005:1009";6;"[F:N;CM:DI;DM:GF;GH:GW]";"[DH]")
+ * Просто повертає "OK" — потрібна, щоб конфіг був видимий Apps Script-у.
  */
-function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, targetRowsRange, triggerCol, blockRangesRef, ignoreColsRef) {
+function CFG_InputIdCatalog(triggerSheet, sourceSheet, targetRows,
+                            triggerCol, blockRanges, ignoreCols) {
   return "OK";
 }
 
-/**
- * Зчитує формулу з Аркуш9!E1 та повертає
- *   { triggerSheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
- */
-/**
- * Зчитує формулу з Аркуш9!E1 та повертає
- *   { triggerSheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
- */
-function getInputIdCatalogCfg_() {
-  const CELL = 'Аркуш9!E1';
-  const sheet = SpreadsheetApp.getActive();
-  const range = sheet.getRange(CELL);
-  const formula = range.getFormula();
 
-  Logger.log(`📥 Читаємо формулу з ${CELL}: ${formula}`);
 
-  if (!formula) throw new Error(`❌ У ${CELL} немає формули CFG_InputIdCatalog`);
+/* ===== util ===== */
+const A_CODE = 'A'.charCodeAt(0);
 
-  // Парсимо формулу — підтримка як лапок, так і посилань
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*;\s*([A-Za-z]+\d+|".+?")\s*\)/i;
-  const m = formula.match(re);
-
-  if (!m) throw new Error(`❌ Не можу розібрати формулу в ${CELL}`);
-  Logger.log(`🔍 Розібрана формула: ${JSON.stringify(m)}`);
-
-  const triggerSheetName = m[1];
-  const triggerCellA1 = m[2];
-  const sourceSheetNameCell = m[5].replace(/^"|"$/g, '');
-  const targetRowsRangeCell = m[6].replace(/^"|"$/g, '');
-  const triggerColCell = m[7].replace(/^"|"$/g, '');
-  const blockRangesRefCell = m[8].replace(/^"|"$/g, '');
-  const ignoreColsRefCell = m[9].replace(/^"|"$/g, '');
-
-  const getVal = a1 => sheet.getRange(a1).getValue().toString().trim();
-
-  const sourceSheetName = getVal(sourceSheetNameCell);
-  const targetRowsText = getVal(targetRowsRangeCell);
-  const triggerCol = parseInt(getVal(triggerColCell), 10);
-
-  const rawBlockRanges = getVal(blockRangesRefCell);
-  const rawIgnoreCols = getVal(ignoreColsRefCell);
-
-  // Видаляємо частини типу 'Лист'!F:N
-  const blockRangesRaw = rawBlockRanges.replace(/'?[^']+'?!/g, '');
-  const ignoreColsRaw = rawIgnoreCols.replace(/'?[^']+'?!/g, '');
-
-  // Логування зчитаних параметрів
-  Logger.log('📌 Параметри з клітинок:');
-  Logger.log(`🔹 ${sourceSheetNameCell} (sourceSheetName): "${sourceSheetName}"`);
-  Logger.log(`🔹 ${targetRowsRangeCell} (targetRowsRange): "${targetRowsText}"`);
-  Logger.log(`🔹 ${triggerColCell} (triggerCol): ${triggerCol}`);
-  Logger.log(`🔹 ${blockRangesRefCell} (blockRanges очищені): "${blockRangesRaw}"`);
-  Logger.log(`🔹 ${ignoreColsRefCell} (ignoreCols очищені): "${ignoreColsRaw}"`);
-
-  return {
-    triggerSheetName,
-    triggerCellA1,
-    sourceSheetName,
-    targetRows: parseRowRange_(targetRowsText),
-    triggerCol: triggerCol,
-    blockRanges: parseBlockRanges(blockRangesRaw),
-    ignoreCols: parseIgnoreCols(ignoreColsRaw)
-  };
+/** A->1, Z->26, AA->27 … */
+function colLetterToNumber_(letters) {
+  let n = 0;
+  letters = letters.toUpperCase().trim();
+  for (let i = 0; i < letters.length; i++) {
+    n = n * 26 + (letters.charCodeAt(i) - A_CODE + 1);
+  }
+  return n;
 }
 
-
-
+/** "1005:1009" → [1005,1006,1007,1008,1009] */
 function parseRowRange_(txt) {
   const [a, b] = txt.split(':').map(t => parseInt(t.trim(), 10));
   const out = [];
@@ -176,90 +117,48 @@ function parseRowRange_(txt) {
   return out;
 }
 
-function parseBlockRanges(txt) {
+/** "[F:N;CM:DI]" → [[6,14],[91,113]] */
+function parseBlockRanges_(txt) {
   return txt
     .replace(/[\[\]]/g, '')
     .split(';')
-    .map(range => range.trim())
+    .map(s => s.trim())
     .filter(Boolean)
-    .map(colRange => {
-      const [start, end] = colRange.split(':');
-      return [colToNum_(start), colToNum_(end)];
+    .map(pair => {
+      const [l, r] = pair.split(':').map(t => t.trim());
+      return [colLetterToNumber_(l), colLetterToNumber_(r)];
     });
 }
 
-function parseIgnoreCols(txt) {
+/** "[DH;ZZ]" → [112,702] */
+function parseIgnoreCols_(txt) {
   return txt
     .replace(/[\[\]]/g, '')
-    .split(';')
-    .map(col => col.trim())
+    .split(/[,;]+/)
+    .map(s => s.trim())
     .filter(Boolean)
-    .map(colToNum_);
+    .map(colLetterToNumber_);
 }
 
-function colToNum_(col) {
-  let num = 0;
-  for (let i = 0; i < col.length; i++) {
-    num = num * 26 + (col.charCodeAt(i) - 64);
-  }
-  return num;
+/** Читає формулу з Аркуш9!E1 і повертає обʼєкт-конфіг. */
+function getInputIdCatalogCfg_() {
+  const CELL = 'Аркуш9!E1';
+  const fmla = SpreadsheetApp.getActive().getRange(CELL).getFormula();
+  if (!fmla) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
+
+  const re = /CFG_InputIdCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  const m  = fmla.match(re);
+  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
+
+  return {
+    sheetName:     m[1],
+    srcSheetName:  m[2],
+    targetRows:    parseRowRange_(m[3]),
+    triggerCol:    parseInt(m[4], 10),
+    blocks:        parseBlockRanges_(m[5]),
+    ignoreCols:    parseIgnoreCols_(m[6]),
+  };
 }
-
-function onEdit_inputIdCatalog(e) {
-  const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
-
-  const rng = e.range;
-  const sh  = rng.getSheet();
-  if (sh.getName() !== cfg.triggerSheetName) return;
-
-  const row = rng.getRow(), col = rng.getColumn();
-  if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
-
-  const id = (e.value || '').toString().trim();
-  if (!id) return;
-
-  const ss       = SpreadsheetApp.getActiveSpreadsheet();
-  const src      = ss.getSheetByName(cfg.sourceSheetName);
-  const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
-  const idCol    = srcHdr.indexOf('Артикул');
-  if (idCol === -1) {
-    SpreadsheetApp.getUi().alert(`У «${cfg.sourceSheetName}» не знайдено «Артикул».`);
-    return;
-  }
-
-  const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
-  let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
-  if (srcRow === -1) {
-    safeClearRowCat(sh, row, 6, 5);
-    return;
-  }
-  srcRow += 1;
-
-  const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
-  const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
-
-  const hdrCounter = {};
-  const out = tgtHdr.map((h, i) => {
-    const realCol = 6 + i;                               // фактичний № колонки
-    const inBlock = cfg.blockRanges.some(([s, e]) => realCol >= s && realCol <= e);
-    const ignored = cfg.ignoreCols.includes(realCol);
-
-    if (!inBlock || ignored || !h) return '';
-
-    hdrCounter[h] = (hdrCounter[h] || 0) + 1;
-    let found = 0;
-    for (let j = 0; j < srcHdr.length; j++) {
-      if (srcHdr[j] === h) {
-        found++;
-        if (found === hdrCounter[h]) return srcVals[j];
-      }
-    }
-    return '';
-  });
-
-  sh.getRange(row, 6, 1, out.length).setValues([out]);
-}
-
 
 
 
