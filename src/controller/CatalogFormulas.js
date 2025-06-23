@@ -106,6 +106,10 @@ function CFG_InputIdCatalog(triggerSheetCell, sourceIdCell, sourceSheetName, tar
  * Зчитує формулу з Аркуш9!E1 та повертає
  *   { triggerSheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
  */
+/**
+ * Зчитує формулу з Аркуш9!E1 та повертає
+ *   { triggerSheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: [...], ignoreCols: [...] }
+ */
 function getInputIdCatalogCfg_() {
   const CELL = 'Аркуш9!E1';
   const range = SpreadsheetApp.getActive().getRange(CELL);
@@ -140,14 +144,22 @@ function getInputIdCatalogCfg_() {
   Logger.log(`blockRangesRaw: ${blockRangesRaw}`);
   Logger.log(`ignoreColsRaw: ${ignoreColsRaw}`);
 
+  // Зчитуємо значення з E2, E3, E4, H2, H3
+  const blockRanges = SpreadsheetApp.getActive().getRange('H2').getValue();  // Блоки діапазонів
+  const ignoreCols = SpreadsheetApp.getActive().getRange('H3').getValue();   // Ігноровані стовпці
+
+  // Логування значень з клітинок H2 та H3
+  Logger.log(`Значення з H2 (блоки): ${blockRanges}`);
+  Logger.log(`Значення з H3 (ігноровані стовпці): ${ignoreCols}`);
+
   return {
     triggerSheetName,
     triggerCellA1,
     sourceSheetName,
     targetRows: parseRowRange_(targetRowsText),
     triggerCol: Number(triggerCol),
-    blockRanges: parseBlockRanges(blockRangesRaw),
-    ignoreCols: parseIgnoreCols(ignoreColsRaw)
+    blockRanges: parseBlockRanges(blockRanges),
+    ignoreCols: parseIgnoreCols(ignoreCols)
   };
 }
 
@@ -185,6 +197,61 @@ function colToNum_(col) {
     num = num * 26 + (col.charCodeAt(i) - 64);
   }
   return num;
+}
+
+function onEdit_inputIdCatalog(e) {
+  const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
+
+  const rng = e.range;
+  const sh  = rng.getSheet();
+  if (sh.getName() !== cfg.triggerSheetName) return;
+
+  const row = rng.getRow(), col = rng.getColumn();
+  if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
+
+  const id = (e.value || '').toString().trim();
+  if (!id) return;
+
+  const ss       = SpreadsheetApp.getActiveSpreadsheet();
+  const src      = ss.getSheetByName(cfg.sourceSheetName);
+  const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
+  const idCol    = srcHdr.indexOf('Артикул');
+  if (idCol === -1) {
+    SpreadsheetApp.getUi().alert(`У «${cfg.sourceSheetName}» не знайдено «Артикул».`);
+    return;
+  }
+
+  const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
+  let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
+  if (srcRow === -1) {
+    safeClearRowCat(sh, row, 6, 5);
+    return;
+  }
+  srcRow += 1;
+
+  const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
+  const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
+
+  const hdrCounter = {};
+  const out = tgtHdr.map((h, i) => {
+    const realCol = 6 + i;                               // фактичний № колонки
+    const inBlock = cfg.blockRanges.some(([s, e]) => realCol >= s && realCol <= e);
+    const ignored = cfg.ignoreCols.includes(realCol);
+
+    if (!inBlock || ignored || !h) return '';
+
+    hdrCounter[h] = (hdrCounter[h] || 0) + 1;
+    let found = 0;
+    for (let j = 0; j < srcHdr.length; j++) {
+      if (srcHdr[j] === h) {
+        found++;
+        if (found === hdrCounter[h]) return srcVals[j];
+      }
+    }
+    return '';
+  });
+
+  sh.getRange(row, 6, 1, out.length).setValues([out]);
 }
 
 
