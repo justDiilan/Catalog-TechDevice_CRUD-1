@@ -118,29 +118,36 @@ function getInputIdCatalogCfg_() {
 
   if (!formula) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
 
-  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*;\s*(.+?)\s*\)/i;
+  const re = /CFG_InputIdCatalog\(\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*'([^']+)'!([A-Za-z]+\d+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*;\s*([A-Za-z0-9]+)\s*\)/i;
   const m = formula.match(re);
+
+  Logger.log(`Розібрана формула: ${JSON.stringify(m)}`);
+
   if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
 
-  const [, triggerSheetName, triggerCellA1, sourceIdSheetName, sourceIdCellA1,
-    sourceSheetNameRaw, targetRowsRangeRaw, triggerColRaw, blockRangesRaw, ignoreColsRaw] = m;
+  const triggerSheetName = m[1];
+  const triggerCellA1 = m[2];
+  const sourceSheetNameCell = m[5];     // E2
+  const targetRowsRangeCell  = m[6];    // E3
+  const triggerColCell       = m[7];    // E4
+  const blockRangesRefCell   = m[8];    // H2
+  const ignoreColsRefCell    = m[9];    // H3
 
+  const sheet = range.getSheet();
   const ss = SpreadsheetApp.getActive();
 
-  function evalArg(arg) {
-    arg = arg.trim();
-    if (/^".*"$/.test(arg) || /^'.*'$/.test(arg)) {
-      return arg.slice(1, -1); // знімаємо лапки
-    } else {
-      return ss.getRange(arg).getValue(); // читаємо значення з клітинки
-    }
-  }
+  const sourceSheetName = sheet.getRange(sourceSheetNameCell).getValue().toString().trim();
+  const targetRowsText  = sheet.getRange(targetRowsRangeCell).getValue().toString().trim();
+  const triggerCol      = Number(sheet.getRange(triggerColCell).getValue());
+  const blockRangesRaw  = sheet.getRange(blockRangesRefCell).getValue().toString().trim();
+  const ignoreColsRaw   = sheet.getRange(ignoreColsRefCell).getValue().toString().trim();
 
-  const sourceSheetName = evalArg(sourceSheetNameRaw);
-  const targetRowsText  = evalArg(targetRowsRangeRaw);
-  const triggerCol      = Number(evalArg(triggerColRaw));
-  const blockRanges     = parseBlockRanges(evalArg(blockRangesRaw));
-  const ignoreCols      = parseIgnoreCols(evalArg(ignoreColsRaw));
+  Logger.log(`📌 Параметри з клітинок:`);
+  Logger.log(`E2 (sourceSheetName): "${sourceSheetName}"`);
+  Logger.log(`E3 (targetRowsRange): "${targetRowsText}"`);
+  Logger.log(`E4 (triggerCol): ${triggerCol}`);
+  Logger.log(`H2 (blockRanges): "${blockRangesRaw}"`);
+  Logger.log(`H3 (ignoreCols): "${ignoreColsRaw}"`);
 
   return {
     triggerSheetName,
@@ -148,8 +155,8 @@ function getInputIdCatalogCfg_() {
     sourceSheetName,
     targetRows: parseRowRange_(targetRowsText),
     triggerCol,
-    blockRanges,
-    ignoreCols
+    blockRanges: parseBlockRanges(blockRangesRaw),
+    ignoreCols: parseIgnoreCols(ignoreColsRaw)
   };
 }
 
