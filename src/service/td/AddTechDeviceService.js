@@ -24,7 +24,7 @@ const AddTechDeviceService = {
                 .getRange(config.headerRow, 1, 1, resultSheet.getLastColumn())
                 .getValues()[0].map(h => h.trim());
 
-            const idColResult = resultHeaders.indexOf("Чернетка назва тех пристрій");
+            const idColResult = resultHeaders.indexOf("Пристрій технічний");
             const existingNames = new Set(
                 resultSheet
                     .getRange(config.headerRow + 1, idColResult + 1, resultSheet.getLastRow() - config.headerRow)
@@ -65,7 +65,7 @@ const AddTechDeviceService = {
 
             for (const row of selectedRows) {
                 const rowData = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
-                const deviceName = rowData[calcHeaders.indexOf("Чернетка назва тех пристрій")];
+                const deviceName = rowData[calcHeaders.indexOf("Пристрій технічний")];
 
                 if (existingNames.has(deviceName)) {
                     skippedCount++;
