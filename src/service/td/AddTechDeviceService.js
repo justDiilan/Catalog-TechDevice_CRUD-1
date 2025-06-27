@@ -11,6 +11,8 @@ const AddTechDeviceService = {
      * }} config — parameters from the controller
      */
     addTechDevices(selectedRows, config) {
+        const TECH_DEVICE_COL_NAME = "Пристрій технічний";
+
         const ss = SpreadsheetApp.getActiveSpreadsheet();
         const ui = SpreadsheetApp.getUi();
 
@@ -39,10 +41,11 @@ const AddTechDeviceService = {
         Logger.log("✅ calcHeaders: %s", calcHeaders.join(", "));
         Logger.log("✅ resultHeaders: %s", resultHeaders.join(", "));
 
-        const idColResult = resultHeaders.indexOf("Чернетка назва тех пристрій");
+
+        const idColResult = resultHeaders.indexOf(TECH_DEVICE_COL_NAME);
         if (idColResult === -1) {
-            Logger.log("❌ Column 'Чернетка назва тех пристрій' not found in resultHeaders.");
-            ui.alert("Column 'Чернетка назва тех пристрій' was not found in result sheet.");
+            Logger.log("❌ Column '%s' not found in resultHeaders.", TECH_DEVICE_COL_NAME);
+            ui.alert(`Column '${TECH_DEVICE_COL_NAME}' was not found in result sheet.`);
             return;
         }
 
