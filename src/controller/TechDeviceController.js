@@ -80,6 +80,7 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     };
 
     const ignoredHeaders = [
+        "Пристрій технічний",
         "Результати\nта перевірка",
         "Функція технічна Чернетка",
         "Хар-ки\nпристроїв",
