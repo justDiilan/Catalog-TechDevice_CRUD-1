@@ -150,9 +150,9 @@ function onEdit_UpdateTechDeviceBtn(e) {
         const config = {
             keyRows: [279, 280, 281, 282, 283],
             editCol: 10,  // колонка J на листі CRUD Д пристроїв — де вводиться ключ
-            sourceKeyCol: 5,  // колонка A на листі "Д пристроїв" — де шукати ключ
+            sourceKeyCol: 5,  // колонка на листі "Д пристроїв" — де шукати ключ
             headerRow: 5,
-            startCol: 9,
+            startCol: 1,
             calcSheetName: "CRUD Д пристроїв",
             sourceSheetName: "Д пристроїв"
         };
