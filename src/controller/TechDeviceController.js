@@ -10,56 +10,72 @@ function onEdit_AddTechDeviceBtn(e) {
     const config = {
         baseRow: 274,
         headerRow: 5,
+        startCol: 1,
+        maxOffset: 5,
         calcSheetName: "CRUD Д пристроїв",
         resultSheetName: "Д пристроїв",
-        maxOffset: 5
+        ignoredHeaders: [
+            "Пристрій технічний",
+            "Результати\nта перевірка",
+            "Функція технічна Чернетка",
+            "Хар-ки\nпристроїв",
+            "Хар-ки\nСенсорів",
+            "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+            "Всі сенсори Тести+валідація",
+            "ТЕХ Результат Всі сенсори",
+            "Дискретний",
+            "Що вимірюємо",
+            "Формула речовинин яку вимірюємо",
+            "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру",
+            "Міжнародна назва одиинці виміру українськаою"
+        ]
     };
 
     if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) {
-        Logger.log("Edit event ignored: not the correct sheet or cell.");
+        Logger.log("Event ignored — not correct trigger cell or sheet.");
         return;
     }
 
     const ui = SpreadsheetApp.getUi();
-    Logger.log("Trigger activated: user clicked checkbox in cell %s", TRIGGER_CELL);
+    Logger.log("🟩 Trigger cell clicked: %s", TRIGGER_CELL);
 
     const confirm = ui.alert(
-        "Додавання рядків",
-        "Ви хочете додати рядки до 'Д пристроїв'?",
+        "Додавання пристроїв",
+        "Ви хочете додати пристрої до аркуша 'Д пристроїв'?",
         ui.ButtonSet.YES_NO
     );
     if (confirm !== ui.Button.YES) {
-        Logger.log("User canceled row addition.");
-        return range.uncheck();
+        Logger.log("User canceled operation.");
+        range.uncheck();
+        return;
     }
 
     const prompt = ui.prompt(
         "Які рядки додати?",
-        "Введіть номери рядків (наприклад: 1, 3:4 і 5)",
+        "Введіть номери рядків (наприклад: 1,3:4 і 5)",
         ui.ButtonSet.OK_CANCEL
     );
     if (prompt.getSelectedButton() !== ui.Button.OK) {
-        Logger.log("User canceled input prompt.");
-        return range.uncheck();
+        Logger.log("User canceled row input prompt.");
+        range.uncheck();
+        return;
     }
 
     const input = prompt.getResponseText();
-    Logger.log("User input: %s", input);
-
     const selectedRows = parseRowRangeInput(input, config.baseRow, config.maxOffset);
-    Logger.log("Parsed rows: %s", selectedRows.join(", "));
-
     if (!selectedRows.length) {
-        Logger.log("Invalid row selection: all values out of range.");
+        Logger.log("❌ Invalid row selection.");
         ui.alert("Усі введені номери поза дозволеним діапазоном (1–5).");
-        return range.uncheck();
+        range.uncheck();
+        return;
     }
 
-    Logger.log("Calling addTechDevices for rows: %s", selectedRows.join(", "));
+    Logger.log("Selected rows for addition: %s", selectedRows.join(", "));
     AddTechDeviceService.addTechDevices(selectedRows, config);
 
     range.uncheck();
-    Logger.log("Checkbox unchecked. onEdit_AddTechDeviceBtn finished.");
+    Logger.log("✅ AddTechDevice completed. Checkbox unchecked.");
 }
 
 /**
