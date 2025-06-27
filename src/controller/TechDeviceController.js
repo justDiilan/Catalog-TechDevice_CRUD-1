@@ -12,6 +12,8 @@ function onEdit_AddTechDeviceBtn(e) {
         headerRow: 5,
         startCol: 1,
         maxOffset: 5,
+        editCol: 11,            // колонка K — ключ у CRUD
+        sourceKeyCol: 5,        // колонка E — ключ у 'Д пристроїв'
         calcSheetName: "CRUD Д пристроїв",
         resultSheetName: "Д пристроїв",
         ignoredHeaders: [
@@ -65,7 +67,17 @@ function onEdit_AddTechDeviceBtn(e) {
     }
 
     Logger.log("Selected rows for addition: %s", selectedRows.join(", "));
-    AddTechDeviceService.addTechDevices(selectedRows, config);
+
+    const { added, skipped } = AddTechDeviceService.addTechDevices(selectedRows, config);
+
+    const summary = [
+        `✅ Added: ${added.length}`,
+        added.length ? added.map(v => `  • ${v}`).join("\n") : "",
+        `\n❌ Skipped (already exist): ${skipped.length}`,
+        skipped.length ? skipped.map(v => `  • ${v}`).join("\n") : ""
+    ].join("\n");
+
+    ui.alert("📊 Device Add Summary", summary, ui.ButtonSet.OK);
 
     range.uncheck();
     Logger.log("✅ AddTechDevice completed. Checkbox unchecked.");
