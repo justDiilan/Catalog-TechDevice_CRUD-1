@@ -80,6 +80,7 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     };
 
     const ignoredHeaders = [
+        "Пристрій технічний",
         "Результати\nта перевірка",
         "Функція технічна Чернетка",
         "Хар-ки\nпристроїв",
@@ -157,6 +158,7 @@ function onEdit_UpdateTechDeviceBtn(e) {
         };
 
         const ignoredHeaders = [
+            "Пристрій технічний",
             "Результати\nта перевірка",
             "Функція технічна Чернетка",
             "Хар-ки\nпристроїв",
@@ -172,60 +174,66 @@ function onEdit_UpdateTechDeviceBtn(e) {
             "Міжнародна назва одиинці виміру українськаою"
         ];
 
-        // Перевірка, чи натиснуто чекбокс в D279
         if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== "D279" || !range.isChecked()) {
             Logger.log("Edit not in target range or wrong sheet — exiting.");
             return;
         }
+
         const ui = SpreadsheetApp.getUi();
         const resp = ui.alert(
             "Редагування пристроїв",
             "Ви хочете перенести зміни до 'Д пристроїв'?",
             ui.ButtonSet.YES_NO
         );
-        if (resp === ui.Button.YES) {
-            // Швидка валідація
-            const validation = sheet
-                .getRange(`C279:C283`)  // Ось тут валідуємо лише для рядків 279-283
-                .getValues()
-                .flat();
-
-            const badRows = config.keyRows.filter(r => validation[r - config.keyRows[0]] === false);
-
-            if (badRows.length) {
-                highlightValidationErrors(sheet, badRows); // Підсвічуємо помилки
-                badRows.forEach(r => highlightHeaderPairErrors(sheet, r)); // Підсвічуємо пари заголовків з помилками
-                ui.alert("❌ Помилка валідації!", "Є помилки в даних. Виправте їх і спробуйте знову.", ui.ButtonSet.OK);
-                range.uncheck(); // скидаємо чекбокс
-                return;
-            }
-
-            // Запитуємо, які саме рядки оновити
-            const prompt = ui.prompt(
-                "Які рядки оновити?",
-                "Введіть номери рядків (наприклад: 1,3:4 і 5)",
-                ui.ButtonSet.OK_CANCEL
-            );
-
-            if (prompt.getSelectedButton() !== ui.Button.OK) {
-                range.uncheck(); // скидаємо чекбокс
-                return;
-            }
-
-            const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
-            if (!selectedRows.length) {
-                ui.alert("Невірний вибір рядків! Виберіть правильні номери рядків.");
-                range.uncheck(); // скидаємо чекбокс
-                return;
-            }
-
-            // Викликаємо сервіс для оновлення даних
-            UpdateTechDeviceService.updateTechDeviceData(selectedRows, config);
+        if (resp !== ui.Button.YES) {
+            Logger.log("User declined update.");
+            range.uncheck();
+            return;
         }
 
-        range.uncheck(); // скидаємо чекбокс після виконання
+        // Prompt: which rows to update
+        const prompt = ui.prompt(
+            "Які рядки оновити?",
+            "Введіть номери рядків (наприклад: 1,3:4 і 5)",
+            ui.ButtonSet.OK_CANCEL
+        );
+        if (prompt.getSelectedButton() !== ui.Button.OK) {
+            Logger.log("User canceled the input prompt.");
+            range.uncheck();
+            return;
+        }
+
+        const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
+        if (!selectedRows.length) {
+            Logger.log("Invalid row selection! No valid rows selected.");
+            ui.alert("❌ Невірний вибір рядків!", "Спробуйте ще раз.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`User selected rows to update: ${selectedRows.join(", ")}`);
+
+        // Validate only selected rows
+        const validation = sheet.getRange(`C279:C283`).getValues().flat();
+        const badRows = selectedRows.filter(r => validation[r - config.keyRows[0]] === false);
+
+        if (badRows.length) {
+            Logger.log(`Validation failed for selected rows: ${badRows.join(", ")}`);
+            highlightValidationErrors(sheet, badRows);
+            badRows.forEach(r => highlightHeaderPairErrors(sheet, r));
+            ui.alert("❌ Validation error!", "There are errors in the selected rows. Please fix them and try again.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`Validation passed. Updating rows: ${selectedRows.join(", ")}`);
+        UpdateTechDeviceService.updateTechDevices(selectedRows, config);
+        Logger.log("Update completed.");
+
+        range.uncheck();
+
     } catch (error) {
-        Logger.log("Error in onEdit_UpdateKeyZoneTechDevice: " + error.message);
+        Logger.log("Error in onEdit_UpdateTechDeviceBtn: " + error.message);
     } finally {
         lock.releaseLock();
     }

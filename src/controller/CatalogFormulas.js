@@ -84,51 +84,29 @@ function getEditCatalogCfg_() {
 
 // #3
 
-
 /**
- * Конфіґ для onEdit_inputIdCatalog.
- * Приклад: =UpdateKey_CFG('CRUD КАТАЛОГ'!C3 ; 'CRUD КАТАЛОГ'!D1005 ; 'КАТАЛОГ' ; '1005:1009' ; 6 ; "[F:N;CM:DI;DM:GF;GH:GW]" ; "[DH;M]")
- *
- * @param {string} triggerSheetName   аркуш для триґера
- * @param {string} triggerCellA1      клітинка для триґера
- * @param {string} sourceSheetName    аркуш джерела
- * @param {string} targetRows         діапазон рядків
- * @param {number} triggerCol         триґерний стовпець
- * @param {string} blockRanges        блоки діапазонів
- * @param {string} ignoreCols         ігноровані стовпці
- * @return {string}                   "OK"
  * @customfunction
+ * =CFG_InputIdCatalog("CRUD КАТАЛОГ";"КАТАЛОГ";"1005:1009";6;"[F:N;CM:DI;DM:GF;GH:GW]";"[DH]")
+ * Просто повертає "OK" — потрібна, щоб конфіг був видимий Apps Script-у.
  */
-function UpdateKey_CFG(triggerSheetName, triggerCellA1, sourceSheetName, targetRows, triggerCol, blockRanges, ignoreCols) {
+function CFG_InputIdCatalog(triggerSheet, sourceSheet, targetRows,
+                            triggerCol, blockRanges, ignoreCols) {
   return "OK";
 }
 
 
 
+/* ===== util ===== */
+const A_CODE = 'A'.charCodeAt(0);
 
-/**
- * Зчитує формулу з Аркуш9!E1 і повертає
- *   { sheetName: 'CRUD КАТАЛОГ', triggerCellA1: 'C3', sourceSheetName: 'КАТАЛОГ', targetRows: [1005, 1006, 1007, 1008, 1009], triggerCol: 6, blockRanges: ['F:N', 'CM:DI', 'DM:GF', 'GH:GW'], ignoreCols: ['DH', 'M'] }
- */
-function getInputIdCatalogCfg_() {
-  const CELL = 'Аркуш9!E1';
-  const formula = SpreadsheetApp.getActive().getRange(CELL).getFormula();
-
-  if (!formula) throw new Error(`У ${CELL} немає формули UpdateKey_CFG`);
-
-  const re = /UpdateKey_CFG\(\s*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*'([^']+)'[\s;]*([0-9]+)[\s;]*"(.*?)"[\s;]*"(.*?)"\s*\)/i;
-  const m = formula.match(re);
-  if (!m) throw new Error(`Не можу розібрати формулу в ${CELL}`);
-
-  return {
-    sheetName: m[1],                // 'CRUD КАТАЛОГ'
-    triggerCellA1: m[2],            // 'C3'
-    sourceSheetName: m[3],          // 'КАТАЛОГ'
-    targetRows: parseRowRange_(m[4]),
-    triggerCol: parseInt(m[5], 10), // 6
-    blockRanges: m[6].split(';').map(x => x.trim()), // ['F:N', 'CM:DI', 'DM:GF', 'GH:GW']
-    ignoreCols: m[7].split(';').map(x => x.trim())  // ['DH', 'M']
-  };
+/** A->1, Z->26, AA->27 … */
+function colLetterToNumber_(letters) {
+  let n = 0;
+  letters = letters.toUpperCase().trim();
+  for (let i = 0; i < letters.length; i++) {
+    n = n * 26 + (letters.charCodeAt(i) - A_CODE + 1);
+  }
+  return n;
 }
 
 /** "1005:1009" → [1005,1006,1007,1008,1009] */
@@ -139,6 +117,48 @@ function parseRowRange_(txt) {
   return out;
 }
 
+/** "[F:N;CM:DI]" → [[6,14],[91,113]] */
+function parseBlockRanges_(txt) {
+  return txt
+    .replace(/[\[\]]/g, '')
+    .split(';')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(pair => {
+      const [l, r] = pair.split(':').map(t => t.trim());
+      return [colLetterToNumber_(l), colLetterToNumber_(r)];
+    });
+}
+
+/** "[DH;ZZ]" → [112,702] */
+function parseIgnoreCols_(txt) {
+  return txt
+    .replace(/[\[\]]/g, '')
+    .split(/[,;]+/)
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(colLetterToNumber_);
+}
+
+/** Читає формулу з Аркуш9!E1 і повертає обʼєкт-конфіг. */
+function getInputIdCatalogCfg_() {
+  const CELL = 'Аркуш9!E1';
+  const fmla = SpreadsheetApp.getActive().getRange(CELL).getFormula();
+  if (!fmla) throw new Error(`У ${CELL} немає формули CFG_InputIdCatalog`);
+
+  const re = /CFG_InputIdCatalog\(\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*\)/i;
+  const m  = fmla.match(re);
+  if (!m)  throw new Error(`Не можу розібрати формулу в ${CELL}`);
+
+  return {
+    sheetName:     m[1],
+    srcSheetName:  m[2],
+    targetRows:    parseRowRange_(m[3]),
+    triggerCol:    parseInt(m[4], 10),
+    blocks:        parseBlockRanges_(m[5]),
+    ignoreCols:    parseIgnoreCols_(m[6]),
+  };
+}
 
 
 

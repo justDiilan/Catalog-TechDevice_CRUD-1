@@ -45,62 +45,69 @@ function onEdit_checkBoxCatalog(e) {
 
 
 
-
 function onEdit_inputIdCatalog(e) {
-  const cfg = getInputIdCatalogCfg_();  // читаємо конфіґ
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(0)) return;
 
-  const rng = e.range;
-  const sh  = rng.getSheet();
-  if (sh.getName() !== cfg.sheetName) return;
+  try {
+    /* ---- читаємо конфіг ---- */
+    const cfg = getInputIdCatalogCfg_();
 
-  const row = rng.getRow(), col = rng.getColumn();
-  if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
+    const rng = e.range;
+    const sh  = rng.getSheet();
+    if (sh.getName() !== cfg.sheetName) return;
 
-  const id = (e.value || '').toString().trim();
-  if (!id) return;
+    const row = rng.getRow(), col = rng.getColumn();
+    if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
 
-  const ss       = SpreadsheetApp.getActiveSpreadsheet();
-  const src      = ss.getSheetByName(cfg.sourceSheetName);
-  const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
-  const idCol    = srcHdr.indexOf('Артикул');
-  if (idCol === -1) {
-    SpreadsheetApp.getUi().alert(`У «${cfg.sourceSheetName}» не знайдено «Артикул».`);
-    return;
-  }
+    const id = (e.value || '').toString().trim();
+    if (!id) return;
 
-  const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
-  let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
-  if (srcRow === -1) {
-    safeClearRowCat(sh, row, 6, 5);
-    return;
-  }
-  srcRow += 1;
-
-  const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
-  const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
-
-  const hdrCounter = {};
-  const out = tgtHdr.map((h, i) => {
-    const realCol = 6 + i;                               // фактичний № колонки
-    const inBlock = cfg.blockRanges.some(([s, e]) => realCol >= s && realCol <= e);
-    const ignored = cfg.ignoreCols.includes(realCol);
-
-    if (!inBlock || ignored || !h) return '';
-
-    hdrCounter[h] = (hdrCounter[h] || 0) + 1;
-    let found = 0;
-    for (let j = 0; j < srcHdr.length; j++) {
-      if (srcHdr[j] === h) {
-        found++;
-        if (found === hdrCounter[h]) return srcVals[j];
-      }
+    const ss       = SpreadsheetApp.getActiveSpreadsheet();
+    const src      = ss.getSheetByName(cfg.srcSheetName);
+    const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
+    const idCol    = srcHdr.indexOf('Артикул');
+    if (idCol === -1) {
+      SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено «Артикул».`);
+      return;
     }
-    return '';
-  });
 
-  sh.getRange(row, 6, 1, out.length).setValues([out]);
+    const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
+    let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
+    if (srcRow === -1) {
+      safeClearRowCat(sh, row, 6, 5);
+      return;
+    }
+    srcRow += 1;
+
+    const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
+    const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
+
+    const hdrCounter = {};
+    const out = tgtHdr.map((h, i) => {
+      const realCol = 6 + i;                               // фактичний № колонки
+      const inBlock = cfg.blocks.some(([s, e]) => realCol >= s && realCol <= e);
+      const ignored = cfg.ignoreCols.includes(realCol);
+
+      if (!inBlock || ignored || !h) return '';
+
+      hdrCounter[h] = (hdrCounter[h] || 0) + 1;
+      let found = 0;
+      for (let j = 0; j < srcHdr.length; j++) {
+        if (srcHdr[j] === h) {
+          found++;
+          if (found === hdrCounter[h]) return srcVals[j];
+        }
+      }
+      return '';
+    });
+
+    sh.getRange(row, 6, 1, out.length).setValues([out]);
+
+  } finally {
+    lock.releaseLock();
+  }
 }
-
 
 
 function onEdit_deleteCatalogRow(e) {
