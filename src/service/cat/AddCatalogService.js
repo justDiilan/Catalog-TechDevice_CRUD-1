@@ -115,68 +115,92 @@ function addMultipleRowsByPrompt_cat() {
   /* ---------- фінальна агрегація помилок ----------------------- */
   const totalBad = Array.from(new Set(bad.concat(additionalBad)));
 
-  if (totalBad.length) {
-    highlightValidationErrors_cat(crudSheet, totalBad);
-    totalBad.forEach(r => highlightHeaderPairErrors_cat(crudSheet, r));
-    ui.alert('❌ Помилка валідації!', 'Перевірте C, DL та поля DM–GF / P–CJ.', ui.ButtonSet.OK);
-    return;
-  } else {
-    clearPreviousFormatting_cat(crudSheet, rows);
-  }
+  try {
+    if (totalBad.length) {
+      highlightValidationErrors_cat(crudSheet, totalBad);
+      totalBad.forEach(r => highlightHeaderPairErrors_cat(crudSheet, r));
+      ui.alert('❌ Помилка валідації!', 'Перевірте C, DL та поля DM–GF / P–CJ.', ui.ButtonSet.OK);
+      CatalogLog(
+          OperationType.ADD,
+          StatusType.ERROR,
+          `Validation failed on rows: ${totalBad.join(', ')}`
+      );
+      return;
+    } else {
+      clearPreviousFormatting_cat(crudSheet, rows);
+    }
 
-  /* ---------- подальший код додавання у «КАТАЛОГ» — без змін --- */
-  const crudHdr = crudSheet.getRange(HEADER_ROW, 1, 1, crudSheet.getLastColumn()).getValues()[0].map(h => h.trim());
-  const resHdr  = resultSheet.getRange(HEADER_ROW, 1, 1, resultSheet.getLastColumn()).getValues()[0].map(h => h.trim());
-  const idColCrud = crudHdr.indexOf('Артикул');
-  const idColRes  = resHdr.indexOf('Артикул');
+    /* ---------- подальший код додавання у «КАТАЛОГ» — без змін --- */
+    const crudHdr = crudSheet.getRange(HEADER_ROW, 1, 1, crudSheet.getLastColumn()).getValues()[0].map(h => h.trim());
+    const resHdr  = resultSheet.getRange(HEADER_ROW, 1, 1, resultSheet.getLastColumn()).getValues()[0].map(h => h.trim());
+    const idColCrud = crudHdr.indexOf('Артикул');
+    const idColRes  = resHdr.indexOf('Артикул');
 
-  if (idColCrud === -1 || idColRes === -1) {
-    ui.alert('Не знайдено колонку «Артикул».');
-    return;
-  }
-
-  const existingIds = new Set(
-    resultSheet
-      .getRange(HEADER_ROW + 1, idColRes + 1, resultSheet.getLastRow() - HEADER_ROW)
-      .getValues()
-      .flat()
-      .filter(Boolean)
-  );
-
-  const rowsToAdd = [];
-  let skipped = 0;
-
-  rows.forEach(r => {
-    const srcRow = crudSheet.getRange(r, 1, 1, crudHdr.length).getValues()[0];
-    const art    = srcRow[idColCrud];
-    if (!art || existingIds.has(art)) {
-      skipped++;
+    if (idColCrud === -1 || idColRes === -1) {
+      ui.alert('Не знайдено колонку «Артикул».');
       return;
     }
 
-    const out = new Array(resHdr.length).fill('');
+    const existingIds = new Set(
+        resultSheet
+            .getRange(HEADER_ROW + 1, idColRes + 1, resultSheet.getLastRow() - HEADER_ROW)
+            .getValues()
+            .flat()
+            .filter(Boolean)
+    );
 
-    resHdr.forEach((h, i) => {
-      const allowedCols = [...SIMPLE_BLOCKS, { start: DUPLICATE_CHECK_START, end: DUPLICATE_CHECK_END }];
-      const matches = crudHdr
-        .map((ch, idx) => ({ ch, idx }))
-        .filter(item => item.ch === h && allowedCols.some(b => item.idx + 1 >= b.start && item.idx + 1 <= b.end));
+    const rowsToAdd = [];
+    let skipped = 0;
 
-      const occurrence = resHdr.slice(0, i).filter(item => item === h).length;
-      if (matches[occurrence]) {
-        out[i] = srcRow[matches[occurrence].idx];
+    rows.forEach(r => {
+      const srcRow = crudSheet.getRange(r, 1, 1, crudHdr.length).getValues()[0];
+      const art    = srcRow[idColCrud];
+      if (!art || existingIds.has(art)) {
+        skipped++;
+        return;
       }
+
+      const out = new Array(resHdr.length).fill('');
+
+      resHdr.forEach((h, i) => {
+        const allowedCols = [...SIMPLE_BLOCKS, { start: DUPLICATE_CHECK_START, end: DUPLICATE_CHECK_END }];
+        const matches = crudHdr
+            .map((ch, idx) => ({ ch, idx }))
+            .filter(item => item.ch === h && allowedCols.some(b => item.idx + 1 >= b.start && item.idx + 1 <= b.end));
+
+        const occurrence = resHdr.slice(0, i).filter(item => item === h).length;
+        if (matches[occurrence]) {
+          out[i] = srcRow[matches[occurrence].idx];
+        }
+      });
+
+      rowsToAdd.push(out);
     });
 
-    rowsToAdd.push(out);
-  });
+    if (!rowsToAdd.length) {
+      ui.alert('Нема що додавати: усі рядки вже існують або поза діапазоном.');
+      CatalogLog(
+          OperationType.ADD,
+          StatusType.SKIPPED,
+          `Nothing added, all ${skipped} skipped`
+      );
+      return;
+    }
 
-  if (!rowsToAdd.length) {
-    ui.alert('Нема що додавати: усі рядки вже існують або поза діапазоном.');
-    return;
+    const start = resultSheet.getLastRow() + 1;
+    resultSheet.getRange(start, 1, rowsToAdd.length, resHdr.length).setValues(rowsToAdd);
+    ui.alert(`✅ Додано: ${rowsToAdd.length}. Пропущено: ${skipped}.`);
+    CatalogLog(
+        OperationType.ADD,
+        skipped.length > 0 ? StatusType.SKIPPED : StatusType.SUCCESS,
+        `Added ${rowsToAdd.length}, Skipped ${skipped}`
+    );
+  } catch (e) {
+    CatalogLog(
+        OperationType.ADD,
+        StatusType.ERROR,
+        `Error adding rows: ${e.message}`
+    );
+    throw e;
   }
-
-  const start = resultSheet.getLastRow() + 1;
-  resultSheet.getRange(start, 1, rowsToAdd.length, resHdr.length).setValues(rowsToAdd);
-  ui.alert(`✅ Додано: ${rowsToAdd.length}. Пропущено: ${skipped}.`);
 }

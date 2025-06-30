@@ -4,7 +4,6 @@ function ensureLogSheet(logSheetName) {
     if (!sheet) {
         sheet = ss.insertSheet(logSheetName);
         sheet.appendRow([
-            'Редагувальник',  // хто
             'Операція',       // тип
             'Статус',         // успіх/помилка/пропущено
             'Коментар',       // деталі або текст помилки
@@ -23,9 +22,8 @@ function ensureLogSheet(logSheetName) {
  */
 function MyLogFunc(logSheetName, operation, status, comment) {
     const sheet = ensureLogSheet(logSheetName);
-    const user = Session.getActiveUser().getEmail() || 'unknown';
     const timestamp = new Date();
-    sheet.appendRow([ user, operation, status, comment, timestamp ]);
+    sheet.appendRow([ operation, status, comment, timestamp ]);
 }
 
 /** Обгортка для логування операцій на «Д пристроїв» */
