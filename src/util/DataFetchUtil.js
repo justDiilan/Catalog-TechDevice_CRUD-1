@@ -1,6 +1,6 @@
 const DataFetchUtil = {
     updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
-       /* const lastColumn = sheet.getLastColumn();
+        const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
         Logger.log(`🔁 Starting updateCrudRowByPairs for row ${targetRow}`);
@@ -14,17 +14,14 @@ const DataFetchUtil = {
         let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
-          const foundIndex = headers.findIndex(h => h.trim() === header.trim());
-
-          if (foundIndex === -1) {
-            Logger.log(`❌ Header '${header}' not found — skipping.`);
-            continue;
-          }
-
-          const col = startCol + foundIndex;
-          sheet.getRange(targetRow, col).setValue(value);
-
-
+            // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
+            let foundIndex = -1;
+            for (let i = currentSearchIndex; i < headers.length; i++) {
+                if (headers[i] === header) {
+                    foundIndex = i;
+                    break;
+                }
+            }
 
             if (foundIndex === -1) {
                 Logger.log(`❌ Header '${header}' not found (after index ${currentSearchIndex}) — skipping.`);
@@ -38,7 +35,7 @@ const DataFetchUtil = {
             currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
         }
 
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);*/
+        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
