@@ -293,3 +293,18 @@ function getParamsFromUpdateKey_CFG(e) {
     sheet.getParent().toast(msg, 'Аркуш11!B2', 7);
     Logger.log(msg);
 }
+
+function onEdit_deleteTechDevice(e) {
+    const sheet = e.range.getSheet();
+    const cell = e.range;
+
+    if (
+        sheet.getName() !== "CRUD Д пристроїв" ||
+        cell.getA1Notation() !== "D284" ||
+        !cell.isChecked()
+    ) {
+        return;
+    }
+
+    DeleteTechDeviceService.deleteDeviceFromResultSheet();
+}
