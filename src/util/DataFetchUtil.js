@@ -1,5 +1,5 @@
 const DataFetchUtil = {
-    /*
+    /**
      * Автоматично додає індекси до повторюваних заголовків для підтримки CRUD-структури з блоками.
      * Наприклад, "Сенсор (тип)" → "Сенсор (тип) 1", "Сенсор (тип) 2", ...
      * @param {Array<Array<string>>} orderedPairs
@@ -9,6 +9,7 @@ const DataFetchUtil = {
         const counterMap = {};
         const result = [];
 
+        Logger.log("🔧 Running normalizeSensorHeaders...");
 
         for (const [header, value] of orderedPairs) {
             const needsIndexing = [
