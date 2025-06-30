@@ -116,7 +116,7 @@ const AddTechDeviceService = {
         });
 
         Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
-        CatalogLog(
+        TechDeviceLog(
             OperationType.ADD,
             StatusType.SUCCESS,
             `Added ${added.length} rows`
@@ -130,7 +130,7 @@ const AddTechDeviceService = {
         }
         return { added, skipped };
     } catch (e) {
-        CatalogLog(
+        TechDeviceLog(
             OperationType.ADD,
             StatusType.ERROR,
             `Error: ${e.message}`
