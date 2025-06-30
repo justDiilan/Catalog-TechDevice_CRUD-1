@@ -91,30 +91,51 @@ const AddTechDeviceService = {
 
     let nextInsertRow = resultSheet.getLastRow() + 1;
 
-    rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
-      const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
-        calcSheet,
-        crudRow,
-        config.ignoredHeaders,
-        config.headerRow
-      );
+    try {
+        rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
+            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
+                calcSheet,
+                crudRow,
+                config.ignoredHeaders,
+                config.headerRow
+            );
 
-      Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
-      Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
+            Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
+            Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
 
-      DataFetchUtil.updateCrudRowByPairs({
-        sheet: resultSheet,
-        targetRow: nextInsertRow,
-        headerRowIndex: config.headerRow,
-        startCol: config.startCol,
-        orderedPairs
-      });
+            DataFetchUtil.updateCrudRowByPairs({
+                sheet: resultSheet,
+                targetRow: nextInsertRow,
+                headerRowIndex: config.headerRow,
+                startCol: config.startCol,
+                orderedPairs
+            });
 
-      added.push(deviceName);
-      nextInsertRow++;
-    });
+            added.push(deviceName);
+            nextInsertRow++;
+        });
 
-    Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
-    return { added, skipped };
+        Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+        CatalogLog(
+            OperationType.ADD,
+            StatusType.SUCCESS,
+            `Added ${added.length} rows`
+        );
+        if (skipped.length > 0) {
+            TechDeviceLog(
+                OperationType.ADD,
+                StatusType.SKIPPED,
+                `Skipped ${skipped.length} existing devices`
+            );
+        }
+        return { added, skipped };
+    } catch (e) {
+        CatalogLog(
+            OperationType.ADD,
+            StatusType.ERROR,
+            `Error: ${e.message}`
+        );
+        throw e;
+    }
   }
 };
