@@ -73,10 +73,11 @@ function createDeleteTechDeviceTrigger(spreadsheet, summary) {
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    summary.push("✅ Created trigger: " + name);
+    const msg = "✅ Created trigger: " + name;
     Logger.log(msg);
     summary.push(msg);
 }
+
 
 
 
