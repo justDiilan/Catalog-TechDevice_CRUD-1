@@ -32,7 +32,7 @@ const AddTechDeviceService = {
       .getValues()[0]
       .map(h => h.trim());
 
-    const idColResult = resultHeaders.indexOf("Чернетка назва тех пристрій");
+    const idColResult = resultHeaders.indexOf("Пристрій технічний");
     const existingNames = new Set(
       resultSheet
         .getRange(config.headerRow + 1, idColResult + 1, resultSheet.getLastRow() - config.headerRow)
