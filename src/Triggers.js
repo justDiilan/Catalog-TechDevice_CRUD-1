@@ -27,6 +27,8 @@ function initTriggers() {
 
     createDeleteCatalogTrigger(spreadsheet, summary);
 
+    createDeleteTechDeviceTrigger(spreadsheet, summary);
+
     return summary;
 }
 
