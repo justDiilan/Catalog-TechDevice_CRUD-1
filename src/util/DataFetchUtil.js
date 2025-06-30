@@ -14,14 +14,17 @@ const DataFetchUtil = {
         let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
-            // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
-            let foundIndex = -1;
-            for (let i = currentSearchIndex; i < headers.length; i++) {
-                if (headers[i] === header) {
-                    foundIndex = i;
-                    break;
-                }
-            }
+          const foundIndex = headers.findIndex(h => h.trim() === header.trim());
+
+          if (foundIndex === -1) {
+            Logger.log(`❌ Header '${header}' not found — skipping.`);
+            continue;
+          }
+
+          const col = startCol + foundIndex;
+          sheet.getRange(targetRow, col).setValue(value);
+
+
 
             if (foundIndex === -1) {
                 Logger.log(`❌ Header '${header}' not found (after index ${currentSearchIndex}) — skipping.`);
