@@ -10,29 +10,19 @@ const DataFetchUtil = {
         const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
         Logger.log(`📄 Key-Value Pairs:\n${preview}`);
 
-        let currentSearchIndex = 0;
         let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
-            // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
-            let foundIndex = -1;
-            for (let i = currentSearchIndex; i < headers.length; i++) {
-                if (headers[i] === header) {
-                    foundIndex = i;
-                    break;
-                }
-            }
+            const foundIndex = headers.findIndex(h => h.trim() === header.trim());
 
             if (foundIndex === -1) {
-                Logger.log(`❌ Header '${header}' not found (after index ${currentSearchIndex}) — skipping.`);
+                Logger.log(`❌ Header '${header}' not found — skipping.`);
                 continue;
             }
 
             const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
-
-            currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
         }
 
         Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
@@ -52,7 +42,7 @@ const DataFetchUtil = {
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
     getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
-                                     headersRowNumber = 5) {
+                                                      headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
