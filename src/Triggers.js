@@ -65,6 +65,21 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
+function createDeleteTechDeviceTrigger(spreadsheet, summary) {
+    const name = "onEdit_deleteTechDevice";
+    ScriptApp.newTrigger(name)
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    summary.push("✅ Created trigger: " + name);
+    Logger.log(msg);
+    summary.push(msg);
+}
+
+
+
+
+
 /* CATALOG */
 
 function createaddRowCatalog(spreadsheet, summary) {
