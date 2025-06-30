@@ -1,6 +1,6 @@
 const DataFetchUtil = {
     updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
-        const lastColumn = sheet.getLastColumn();
+       /* const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
         Logger.log(`🔁 Starting updateCrudRowByPairs for row ${targetRow}`);
@@ -38,7 +38,7 @@ const DataFetchUtil = {
             currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
         }
 
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
+        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);*/
     },
 
     /**
