@@ -1,11 +1,11 @@
 /**
- * Утилиты, вынесенные в ConfigUtil.js:
- *   parseRowRange(txt: "279:283") -> [279,280,281,282,283]
- *   parseBlockRanges(txt: "[E:G;J:L]") -> [[5,7],[10,12]]
+ * Утилиты (из ConfigUtil.js):
+ *   parseRowRange(txt) → [start..end]
+ *   parseBlockRanges(txt) → [[startCol,endCol],…]
  */
 
 /**
- * Читает формулу CFG_AddTechDevice из Config!A1 и возвращает объект config.
+ * CFG_AddTechDevice → config object
  */
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
@@ -29,7 +29,7 @@ function getAddTechDeviceConfig() {
 }
 
 /**
- * Читает формулу CFG_UpdateKeyTechDevice из Config!A2 и возвращает объект config.
+ * CFG_UpdateKeyTechDevice → config object
  */
 function getUpdateKeyTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
@@ -51,7 +51,7 @@ function getUpdateKeyTechDeviceConfig() {
 }
 
 /**
- * Читает формулу CFG_EditTechDevice из Config!A3 и возвращает объект config.
+ * CFG_EditTechDevice → config object
  */
 function getEditTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
@@ -72,14 +72,14 @@ function getEditTechDeviceConfig() {
 }
 
 /**
- * Читает формулу CFG_DeleteTechDevice из Config!A4 и возвращает объект config.
+ * CFG_DeleteTechDevice → config object
  */
 function getDeleteTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const cell = ss.getRange('Config!A4');
     const fmla = cell.getFormula();
     if (!fmla) throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
-    const re = /CFG_UpdateKeyTechDevice\(\s*'[^']+'!([A-Za-z]+\d+:[A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([A-Za-z0-9_]+)\s*\)/i;
+    const re = /CFG_DeleteTechDevice\(\s*'[^']+'!([A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*\)/i;
     const m  = fmla.match(re);
     if (!m) throw new Error('Не удалось разобрать CFG_DeleteTechDevice');
     return {
