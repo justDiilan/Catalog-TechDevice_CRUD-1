@@ -13,74 +13,38 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        // Масив сенсорних заголовків
-        const sensorKeys = [
-            "Сенсор (тип)", "Маска", "Результат",
-            "Що вимірюємо", "Формула речовин", "спрощена назва",
-            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру"
-        ];
-
-        // Поля, що йдуть безпосередньо після сенсора
-        const sensorDetailKeys = [
-            "Що вимірюємо", "Формула речовин", "спрощена назва",
-            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
-        ];
-
         for (const [header, value] of orderedPairs) {
-            let foundIndex = -1;
-            let searchStart = currentSearchIndex;
+                let foundIndex = -1;
 
-            // Спочатку шукаємо заголовок у залишкових значеннях
-            for (let i = searchStart; i < headers.length; i++) {
-                if (headers[i].trim() === header.trim()) {
-                    foundIndex = i;
-                    break;
-                }
-            }
-
-            // Якщо не знайдено в залишкових значеннях, шукаємо з початку до вже знайденого індексу
-            if (foundIndex === -1) {
-                Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start.`);
-                // Пошук з початку таблиці до поточного індексу
-                for (let i = 0; i < currentSearchIndex; i++) {
-                    if (headers[i].trim() === header.trim()) {
+                // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
+                for (let i = currentSearchIndex; i < headers.length; i++) {
+                    if (headers[i] === header) {
                         foundIndex = i;
                         break;
                     }
                 }
-            }
 
-            // Якщо заголовок не знайдений, пропускаємо
-            if (foundIndex === -1) {
-                Logger.log(`❌ Header '${header}' still not found — skipping.`);
-                continue;
-            }
-
-            // Якщо це сенсори, то додаємо додаткову перевірку для інших характеристик сенсора
-            if (sensorKeys.includes(header)) {
-                const col = startCol + foundIndex;
-                sheet.getRange(targetRow, col).setValue(value);
-                writtenCount++;
-
-                // Записуємо додаткові значення сенсора (після основного сенсора)
-                let sensorDetailIndex = foundIndex + 1; // Інкрементуємо на 1, щоб записати в наступні колонки
-                for (const detailKey of sensorDetailKeys) {
-                    const detailValue = orderedPairs.find(pair => pair[0] === detailKey)?.[1];
-                    if (detailValue) {
-                        const colDetail = startCol + sensorDetailIndex;
-                        sheet.getRange(targetRow, colDetail).setValue(detailValue);
-                        sensorDetailIndex++;
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start to the previous match.`);
+                    // Якщо не знайдено в залишку, шукаємо з самого початку до вже знайденого заголовка
+                    for (let i = 0; i < currentSearchIndex; i++) {
+                        if (headers[i] === header) {
+                            foundIndex = i;
+                            break;
+                        }
                     }
                 }
 
-                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
-            } else {
-                // Для інших значень використовуємо стандартний пошук
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
+                    continue;
+                }
+
                 const col = startCol + foundIndex;
                 sheet.getRange(targetRow, col).setValue(value);
                 writtenCount++;
-                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
-            }
+
+                currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
         }
 
 
