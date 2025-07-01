@@ -21,7 +21,6 @@ const DeleteTechDeviceService = {
 
         const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
         const cleanedToDelete = nameToDelete.replace(/\s+/g, ' ');
-
         Logger.log(`🔍 Назва для видалення: "${cleanedToDelete}"`);
 
         if (!cleanedToDelete) {
@@ -35,16 +34,12 @@ const DeleteTechDeviceService = {
         const nameValues = nameRange.getValues();
 
         let found = false;
-        let debugMatches = [];
 
         for (let i = 0; i < nameValues.length; i++) {
-            const cellValue = nameValues[i][0].toString().trim();
-            const lines = cellValue.split('\n').map(s => s.trim().replace(/\s+/g, ' '));
+            const currentName = nameValues[i][0].toString().trim().replace(/\s+/g, ' ');
+            Logger.log(`🔎 R${i + 1}: "${currentName}" === "${cleanedToDelete}"`);
 
-            const match = lines.includes(cleanedToDelete);
-            debugMatches.push(`R${i + 1}: "${cellValue}" ➜ [${lines.join(' | ')}] ➜ ${match ? '✅ Збіг' : '❌'}`);
-
-            if (match) {
+            if (currentName === cleanedToDelete) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
                 Logger.log(`✅ Видалено рядок ${i + 1}`);
@@ -54,14 +49,12 @@ const DeleteTechDeviceService = {
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            Logger.log("📋 Звіт по порівнянню:\n" + debugMatches.join("\n"));
-
             ui.alert(
-                `⚠️ Пристрій "${cleanedToDelete}" не знайдено.\n\nМожливі причини:\n` +
-                `— назва в таблиці має кілька рядків у клітинці;\n` +
-                `— назва містить зайві пробіли або символи;\n` +
-                `— назва не повністю збігається.\n\n` +
-                `Дивись лог для детального звіту (View → Logs)`
+                `⚠️ Пристрій "${cleanedToDelete}" не знайдено у таблиці '${RESULT_SHEET}'.\n\n` +
+                `🔍 Можливі причини:\n` +
+                `— назва містить зайві пробіли або переноси\n` +
+                `— в таблиці значення з випадаючого списку (багаторядкове)\n` +
+                `— назва не повністю збігається`
             );
         } else {
             ui.alert(`✅ Пристрій "${cleanedToDelete}" успішно видалено.`);
