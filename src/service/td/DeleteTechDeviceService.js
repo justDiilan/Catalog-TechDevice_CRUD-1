@@ -36,7 +36,7 @@ const DeleteTechDeviceService = {
 
         for (let i = 0; i < nameValues.length; i++) {
             const currentName = nameValues[i][0].toString().trim();
-            Logger.log(🔎 Порівнюємо: "${currentName}");
+            Logger.log(`🔎 Порівнюємо: ${currentName}`);
 
             if (currentName === nameToDelete) {
                 resultSheet.deleteRow(i + 1);
@@ -48,9 +48,9 @@ const DeleteTechDeviceService = {
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(⚠️ Пристрій "${nameToDelete}" не знайдено у таблиці 'Д пристоїв'.);
+            ui.alert(`⚠️ Пристрій ${nameToDelete} не знайдено у таблиці 'Д пристоїв'.`);
         } else {
-            ui.alert(✅ Пристрій "${nameToDelete}" успішно видалено.);
+            ui.alert(`✅ Пристрій ${nameToDelete} успішно видалено.`);
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
