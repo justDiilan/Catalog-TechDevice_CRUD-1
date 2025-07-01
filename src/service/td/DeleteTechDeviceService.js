@@ -20,11 +20,10 @@ const DeleteTechDeviceService = {
         }
 
         const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
-        Logger.log(`🔍 Назва для видалення: "${nameToDelete}"`);
-        Logger.log(`🧪 DEBUG: nameToDelete="${nameToDelete}" (raw="${crudSheet.getRange(NAME_CELL).getDisplayValue()}")`);
+        const cleanedToDelete = nameToDelete.replace(/\s+/g, ' ');
+        Logger.log(`🔍 Назва для видалення: "${cleanedToDelete}"`);
 
-
-        if (!nameToDelete) {
+        if (!cleanedToDelete) {
             ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
             crudSheet.getRange(TRIGGER_CELL).uncheck();
             return;
@@ -37,10 +36,10 @@ const DeleteTechDeviceService = {
         let found = false;
 
         for (let i = 0; i < nameValues.length; i++) {
-            const currentName = nameValues[i][0].toString().trim();
-            Logger.log(`🔎 Порівнюємо: "${currentName}"`);
+            const currentName = nameValues[i][0].toString().trim().replace(/\s+/g, ' ');
+            Logger.log(`🔎 Порівняння R${i + 1}: "${currentName}" === "${cleanedToDelete}"`);
 
-            if (currentName === nameToDelete) {
+            if (currentName === cleanedToDelete) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
                 Logger.log(`✅ Видалено рядок ${i + 1}`);
@@ -50,9 +49,9 @@ const DeleteTechDeviceService = {
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(`⚠️ Пристрій "${nameToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
+            ui.alert(`⚠️ Пристрій "${cleanedToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
         } else {
-            ui.alert(`✅ Пристрій "${nameToDelete}" успішно видалено.`);
+            ui.alert(`✅ Пристрій "${cleanedToDelete}" успішно видалено.`);
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
