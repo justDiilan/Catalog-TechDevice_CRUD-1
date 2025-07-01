@@ -13,42 +13,66 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        for (const [header, value] of orderedPairs) {
-                let foundIndex = -1;
-                let searchStart = currentSearchIndex;
+        const sensorKeys = [
+                    "Сенсор (тип)", "Маска", "Результат",
+                    "Що вимірюємо", "Формула речовин", "спрощена назва",
+                    "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру"
+                ];
 
-                // Спочатку шукаємо заголовок у залишкових значеннях
-                for (let i = searchStart; i < headers.length; i++) {
+        for (const [header, value] of orderedPairs) {
+            let foundIndex = -1;
+            let searchStart = currentSearchIndex;
+
+            // Спочатку шукаємо заголовок у залишкових значеннях
+            for (let i = searchStart; i < headers.length; i++) {
+                if (headers[i].trim() === header.trim()) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            // Якщо не знайдено в залишкових значеннях, шукаємо з початку до вже знайденого індексу
+            if (foundIndex === -1) {
+                Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start.`);
+                // Пошук з початку таблиці до поточного індексу
+                for (let i = 0; i < currentSearchIndex; i++) {
                     if (headers[i].trim() === header.trim()) {
                         foundIndex = i;
                         break;
                     }
                 }
+            }
 
-                // Якщо не знайдено в залишкових значеннях, шукаємо з початку до вже знайденого індексу
-                if (foundIndex === -1) {
-                    Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start.`);
-                    // Пошук з початку таблиці до поточного індексу
-                    for (let i = 0; i < currentSearchIndex; i++) {
-                        if (headers[i].trim() === header.trim()) {
-                            foundIndex = i;
-                            break;
-                        }
+            // Якщо заголовок не знайдений, пропускаємо
+            if (foundIndex === -1) {
+                Logger.log(`❌ Header '${header}' still not found — skipping.`);
+                continue;
+            }
+
+            const col = startCol + foundIndex;
+            sheet.getRange(targetRow, col).setValue(value);
+            writtenCount++;
+
+            currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
+
+            // Окремо перевіряємо сенсори, щоб коректно розмістити їх у правильних стовпцях
+            if (sensorKeys.includes(header)) {
+                // Тепер робимо ще один прохід для перевірки та коректного заповнення сенсорних значень
+                let sensorFoundIndex = -1;
+                for (let i = 0; i < headers.length; i++) {
+                    if (headers[i].trim() === header.trim()) {
+                        sensorFoundIndex = i;
+                        break;
                     }
                 }
 
-                // Якщо заголовок не знайдений, пропускаємо
-                if (foundIndex === -1) {
-                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
-                    continue;
+                if (sensorFoundIndex !== -1) {
+                    const sensorCol = startCol + sensorFoundIndex;
+                    sheet.getRange(targetRow, sensorCol).setValue(value);
+                    writtenCount++;
                 }
-
-                const col = startCol + foundIndex;
-                sheet.getRange(targetRow, col).setValue(value);
-                writtenCount++;
-
-                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
             }
+        }
 
 
         Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
