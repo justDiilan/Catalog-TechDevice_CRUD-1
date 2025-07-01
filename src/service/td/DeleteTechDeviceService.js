@@ -4,7 +4,7 @@ const DeleteTechDeviceService = {
         const NAME_CELL = "J284";
         const CRUD_SHEET = "CRUD Д пристроїв";
         const RESULT_SHEET = "Д пристроїв";
-        const RESULT_COL_LETTER = "E"; // Назви пристроїв
+        const RESULT_COL_LETTER = "E";
 
         const ss = SpreadsheetApp.getActiveSpreadsheet();
         const ui = SpreadsheetApp.getUi();
