@@ -15,21 +15,23 @@ const DataFetchUtil = {
 
         for (const [header, value] of orderedPairs) {
                 let foundIndex = -1;
-                let searchStart = currentSearchIndex;
 
-                // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
-                while (foundIndex === -1 && searchStart < headers.length) {
-                    for (let i = searchStart; i < headers.length; i++) {
-                        if (headers[i].trim() === header.trim()) {
+                // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
+                for (let i = currentSearchIndex; i < headers.length; i++) {
+                    if (headers[i] === header) {
+                        foundIndex = i;
+                        break;
+                    }
+                }
+
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start to the previous match.`);
+                    // Якщо не знайдено в залишку, шукаємо з самого початку до вже знайденого заголовка
+                    for (let i = 0; i < currentSearchIndex; i++) {
+                        if (headers[i] === header) {
                             foundIndex = i;
                             break;
                         }
-                    }
-
-                    // Якщо не знайшли, відновлюємо пошук з самого початку таблиці
-                    if (foundIndex === -1 && searchStart === currentSearchIndex) {
-                        Logger.log(`❌ Header '${header}' not found from current position, restarting search.`);
-                        searchStart = 0;  // Повертаємося до початку таблиці
                     }
                 }
 
