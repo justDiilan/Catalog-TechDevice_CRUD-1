@@ -41,7 +41,7 @@ const DeleteTechDeviceService = {
             if (currentName === nameToDelete) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
-                Logger.log(✅ Видалено рядок ${i + 1});
+                Logger.log(`✅ Видалено рядок ${i + 1}`);
                 break;
             }
         }
