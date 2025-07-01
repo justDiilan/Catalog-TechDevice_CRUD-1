@@ -35,14 +35,16 @@ const DeleteTechDeviceService = {
         const nameValues = nameRange.getValues();
 
         let found = false;
+        let debugMatches = [];
 
         for (let i = 0; i < nameValues.length; i++) {
             const cellValue = nameValues[i][0].toString().trim();
             const lines = cellValue.split('\n').map(s => s.trim().replace(/\s+/g, ' '));
 
-            Logger.log(`🔎 R${i + 1}: "${cellValue}" -> [${lines.join(' | ')}]`);
+            const match = lines.includes(cleanedToDelete);
+            debugMatches.push(`R${i + 1}: "${cellValue}" ➜ [${lines.join(' | ')}] ➜ ${match ? '✅ Збіг' : '❌'}`);
 
-            if (lines.includes(cleanedToDelete)) {
+            if (match) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
                 Logger.log(`✅ Видалено рядок ${i + 1}`);
@@ -52,7 +54,15 @@ const DeleteTechDeviceService = {
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(`⚠️ Пристрій "${cleanedToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
+            Logger.log("📋 Звіт по порівнянню:\n" + debugMatches.join("\n"));
+
+            ui.alert(
+                `⚠️ Пристрій "${cleanedToDelete}" не знайдено.\n\nМожливі причини:\n` +
+                `— назва в таблиці має кілька рядків у клітинці;\n` +
+                `— назва містить зайві пробіли або символи;\n` +
+                `— назва не повністю збігається.\n\n` +
+                `Дивись лог для детального звіту (View → Logs)`
+            );
         } else {
             ui.alert(`✅ Пристрій "${cleanedToDelete}" успішно видалено.`);
         }
