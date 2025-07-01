@@ -13,11 +13,18 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
+        // Масив сенсорних заголовків
         const sensorKeys = [
-                    "Сенсор (тип)", "Маска", "Результат",
-                    "Що вимірюємо", "Формула речовин", "спрощена назва",
-                    "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру"
-                ];
+            "Сенсор (тип)", "Маска", "Результат",
+            "Що вимірюємо", "Формула речовин", "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру"
+        ];
+
+        // Поля, що йдуть безпосередньо після сенсора
+        const sensorDetailKeys = [
+            "Що вимірюємо", "Формула речовин", "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
+        ];
 
         for (const [header, value] of orderedPairs) {
             let foundIndex = -1;
@@ -49,28 +56,30 @@ const DataFetchUtil = {
                 continue;
             }
 
-            const col = startCol + foundIndex;
-            sheet.getRange(targetRow, col).setValue(value);
-            writtenCount++;
-
-            currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
-
-            // Окремо перевіряємо сенсори, щоб коректно розмістити їх у правильних стовпцях
+            // Якщо це сенсори, то додаємо додаткову перевірку для інших характеристик сенсора
             if (sensorKeys.includes(header)) {
-                // Тепер робимо ще один прохід для перевірки та коректного заповнення сенсорних значень
-                let sensorFoundIndex = -1;
-                for (let i = 0; i < headers.length; i++) {
-                    if (headers[i].trim() === header.trim()) {
-                        sensorFoundIndex = i;
-                        break;
+                const col = startCol + foundIndex;
+                sheet.getRange(targetRow, col).setValue(value);
+                writtenCount++;
+
+                // Записуємо додаткові значення сенсора (після основного сенсора)
+                let sensorDetailIndex = foundIndex + 1; // Інкрементуємо на 1, щоб записати в наступні колонки
+                for (const detailKey of sensorDetailKeys) {
+                    const detailValue = orderedPairs.find(pair => pair[0] === detailKey)?.[1];
+                    if (detailValue) {
+                        const colDetail = startCol + sensorDetailIndex;
+                        sheet.getRange(targetRow, colDetail).setValue(detailValue);
+                        sensorDetailIndex++;
                     }
                 }
 
-                if (sensorFoundIndex !== -1) {
-                    const sensorCol = startCol + sensorFoundIndex;
-                    sheet.getRange(targetRow, sensorCol).setValue(value);
-                    writtenCount++;
-                }
+                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
+            } else {
+                // Для інших значень використовуємо стандартний пошук
+                const col = startCol + foundIndex;
+                sheet.getRange(targetRow, col).setValue(value);
+                writtenCount++;
+                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
             }
         }
 
