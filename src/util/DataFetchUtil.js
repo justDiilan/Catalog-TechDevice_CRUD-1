@@ -13,42 +13,42 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        const sensorKeys = [
-                "Сенсор (тип)", "Маска", "Результат",
-                "Що вимірюємо", "Формула речовин", "спрощена назва",
-                "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру"
-            ];
-
         for (const [header, value] of orderedPairs) {
-            let foundIndex = -1;
+                let foundIndex = -1;
+                let searchStart = currentSearchIndex;
 
-            // Якщо це сенсорне значення, шукаємо від поточного індексу
-            if (sensorKeys.includes(header)) {
-                // Для сенсорів шукаємо послідовно, починаючи від поточного індексу
-                for (let i = currentSearchIndex; i < headers.length; i++) {
+                // Спочатку шукаємо заголовок у залишкових значеннях
+                for (let i = searchStart; i < headers.length; i++) {
                     if (headers[i].trim() === header.trim()) {
                         foundIndex = i;
                         break;
                     }
                 }
-            } else {
-                // Якщо не сенсорне значення, шукаємо через загальний пошук
-                foundIndex = headers.findIndex(h => h.trim() === header.trim());
+
+                // Якщо не знайдено в залишкових значеннях, шукаємо з початку до вже знайденого індексу
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start.`);
+                    // Пошук з початку таблиці до поточного індексу
+                    for (let i = 0; i < currentSearchIndex; i++) {
+                        if (headers[i].trim() === header.trim()) {
+                            foundIndex = i;
+                            break;
+                        }
+                    }
+                }
+
+                // Якщо заголовок не знайдений, пропускаємо
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
+                    continue;
+                }
+
+                const col = startCol + foundIndex;
+                sheet.getRange(targetRow, col).setValue(value);
+                writtenCount++;
+
+                currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
             }
-
-            // Якщо заголовок не знайдений
-            if (foundIndex === -1) {
-                Logger.log(`❌ Header '${header}' not found — skipping.`);
-                continue;
-            }
-
-            const col = startCol + foundIndex;
-            sheet.getRange(targetRow, col).setValue(value);
-            writtenCount++;
-
-            // Переходимо до наступного індексу
-            currentSearchIndex = foundIndex + 1;
-        }
 
 
         Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
