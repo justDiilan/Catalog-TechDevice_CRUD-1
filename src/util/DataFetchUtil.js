@@ -1,39 +1,4 @@
 const DataFetchUtil = {
-    /**
-     * Автоматично додає індекси до повторюваних заголовків для підтримки CRUD-структури з блоками.
-     * Наприклад, "Сенсор (тип)" → "Сенсор (тип) 1", "Сенсор (тип) 2", ...
-     * @param {Array<Array<string>>} orderedPairs
-     * @returns {Array<Array<string>>}
-     */
-    normalizeSensorHeaders(orderedPairs) {
-        const counterMap = {};
-        const result = [];
-
-        Logger.log("🔧 Running normalizeSensorHeaders...");
-
-        for (const [header, value] of orderedPairs) {
-            const needsIndexing = [
-                "Сенсор (тип)", "Маска", "Результат", "Заповнити при наслідуванні",
-                "Не можна перевизначити при наслідуванні", "Дискретний", "Знак перед",
-                "A / D в назві", "Маска технічна", "ТЕХ Знак перед", "Що вимірюємо",
-                "Формула речовинин яку вимірюємо", "спрощена назва",
-                "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиинці виміру українськаою"
-            ];
-
-            if (needsIndexing.includes(header)) {
-                counterMap[header] = (counterMap[header] || 0) + 1;
-                const indexedHeader = `${header} ${counterMap[header]}`;
-                Logger.log(`🔁 Renaming header '${header}' → '${indexedHeader}'`);
-                result.push([indexedHeader, value]);
-            } else {
-                result.push([header, value]);
-            }
-        }
-
-        Logger.log("✅ Finished normalizeSensorHeaders.");
-        return result;
-    },
-
     updateCrudRowByPairs({sheet, targetRow, headerRowIndex, startCol, orderedPairs}) {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
@@ -42,33 +7,56 @@ const DataFetchUtil = {
         Logger.log(`📥 Headers in CRUD sheet (from col ${startCol}): [\n  ${headers.join(',\n  ')}\n]`);
         Logger.log(`📦 Ordered pairs to write: ${orderedPairs.length}`);
 
-        const normalizedPairs = this.normalizeSensorHeaders(orderedPairs);
+        const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
+        Logger.log(`📄 Key-Value Pairs:\n${preview}`);
 
-        const preview = normalizedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
-        Logger.log(`📄 Normalized Key-Value Pairs:\n${preview}`);
-
+        let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        for (const [header, value] of normalizedPairs) {
-            const foundIndex = headers.findIndex(h => h.trim() === header.trim());
+        for (const [header, value] of orderedPairs) {
+               let foundIndex = -1;
 
-            if (foundIndex === -1) {
-                Logger.log(`❌ Header '${header}' not found — skipping.`);
-                continue;
-            }
+               // Шукаємо заголовок ПОСЛІДОВНО від currentSearchIndex
+               for (let i = currentSearchIndex; i < headers.length; i++) {
+                   if (headers[i] === header) {
+                       foundIndex = i;
+                       break;
+                   }
+               }
 
-            const col = startCol + foundIndex;
-            Logger.log(`➡️ Writing '${value}' to row ${targetRow}, col ${col} (header: '${header}')`);
-            sheet.getRange(targetRow, col).setValue(value);
-            writtenCount++;
-        }
+               if (foundIndex === -1) {
+                   Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching in the entire range.`);
+                   // Якщо не знайдено в залишку — шукаємо з самого початку
+                   for (let i = 0; i < currentSearchIndex; i++) {
+                       if (headers[i] === header) {
+                           foundIndex = i;
+                           break;
+                       }
+                   }
+               }
 
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${normalizedPairs.length}`);
+               if (foundIndex === -1) {
+                   Logger.log(`❌ Header '${header}' still not found — skipping.`);
+                   continue;
+               }
+
+               const col = startCol + foundIndex;
+               sheet.getRange(targetRow, col).setValue(value);
+               writtenCount++;
+
+               currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
+           }
+
+
+        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
      * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
      * excluding the headers provided in the {@link ignoredHeaders} array.
+     *
+     * The function reads the header row from left to right, and for each header, it maps the corresponding
+     * value from the target row. Any headers listed in ignoredHeaders are skipped.
      *
      * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet The active sheet from which the data is being retrieved.
      * @param {number} targetRow The row number containing the values to be retrieved.
@@ -76,7 +64,8 @@ const DataFetchUtil = {
      * @param {number} [headersRowNumber=5] The row index of the headers (default is 5, but can be set to any row).
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
-    getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [], headersRowNumber = 5) {
+    getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
+                                     headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
