@@ -20,8 +20,8 @@ const DeleteTechDeviceService = {
         }
 
         const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
-        const cleanedToDelete = nameToDelete.replace(/\s+/g, ' ');
-        Logger.log(`🔍 Назва для видалення: "${cleanedToDelete}"`);
+        const cleanedToDelete = nameToDelete.replace(/\s+/g, ' ').toLowerCase();
+        Logger.log(`🔍 Шукаємо назву, що містить: "${cleanedToDelete}"`);
 
         if (!cleanedToDelete) {
             ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
@@ -36,31 +36,17 @@ const DeleteTechDeviceService = {
         let found = false;
 
         for (let i = 0; i < nameValues.length; i++) {
-            const currentName = nameValues[i][0].toString().trim().replace(/\s+/g, ' ');
-            Logger.log(`🔎 R${i + 1}: "${currentName}" === "${cleanedToDelete}"`);
+            const currentName = nameValues[i][0].toString().trim().replace(/\s+/g, ' ').toLowerCase();
+            Logger.log(`🔎 R${i + 1}: чи містить "${currentName}" -> "${cleanedToDelete}"`);
 
-            if (currentName === cleanedToDelete) {
+            if (currentName.includes(cleanedToDelete)) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
                 Logger.log(`✅ Видалено рядок ${i + 1}`);
+                ui.alert(`✅ Пристрій із назвою, що містить "${nameToDelete}", успішно видалено (рядок ${i + 1}).`);
                 break;
             }
         }
 
         if (!found) {
-            Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(
-                `⚠️ Пристрій "${cleanedToDelete}" не знайдено у таблиці '${RESULT_SHEET}'.\n\n` +
-                `🔍 Можливі причини:\n` +
-                `— назва містить зайві пробіли або переноси\n` +
-                `— в таблиці значення з випадаючого списку (багаторядкове)\n` +
-                `— назва не повністю збігається`
-            );
-        } else {
-            ui.alert(`✅ Пристрій "${cleanedToDelete}" успішно видалено.`);
-        }
-
-        crudSheet.getRange(TRIGGER_CELL).uncheck();
-        Logger.log("☑️ Чекбокс знято");
-    }
-};
+            const msg = `⚠️ Пристрій "${nameToDelete}" не знайдено в таблиці 'Д пристроїв'.\n\nМожливі причини:\n— Назва має декілька рядків або приховані символи\n— Вона не міститься ні в од
