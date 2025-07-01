@@ -24,9 +24,6 @@ function initTriggers() {
 
     createinputIdCatalog(spreadsheet, summary);
 
-
-    createDeleteCatalogTrigger(spreadsheet, summary);
-
     createDeleteTechDeviceTrigger(spreadsheet, summary);
 
     return summary;
@@ -67,17 +64,18 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
-function createDeleteTechDeviceTrigger(spreadsheet, summary) {
-    const name = "onEdit_deleteTechDevice";
-    ScriptApp.newTrigger(name)
+function createDeleteTechDeviceTrigger() {
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    const triggerName = "onEdit_deleteTechDevice";
+
+    ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-    const msg = "✅ Created trigger: " + name;
-    Logger.log(msg);
-    summary.push(msg);
-}
 
+    const msg = "✅ Створено тригер для видалення: " + triggerName;
+    Logger.log(msg);
+}
 
 
 
@@ -119,13 +117,3 @@ function createinputIdCatalog(spreadsheet, summary) {
 }
 
 
-function createDeleteCatalogTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_deleteCatalogRow";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}

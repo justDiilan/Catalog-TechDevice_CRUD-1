@@ -1,63 +1,59 @@
-function onEdit_deleteTechDevice(e) {
-    const sheet = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
+const DeleteTechDeviceService = {
+    deleteDeviceFromResultSheet() {
+        const TRIGGER_CELL = "D284";
+        const NAME_CELL = "J284";
+        const CRUD_SHEET = "CRUD Д пристроїв";
+        const RESULT_SHEET = "Д пристроїв";
+        const RESULT_COL_LETTER = "E"; // Назви пристроїв
 
-    if (sheet.getName() !== 'CRUD пристоїв') return;
-    if (a1 !== 'D284') return;
-    if (!e.range.isChecked()) return;
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const ui = SpreadsheetApp.getUi();
 
-    const ui = SpreadsheetApp.getUi();
-    const res = ui.alert(
-        'Видалити пристрій?',
-        'Ви точно хочете видалити цей пристрій з "Д пристроїв"?',
-        ui.ButtonSet.YES_NO
-    );
+        const crudSheet = ss.getSheetByName(CRUD_SHEET);
+        const resultSheet = ss.getSheetByName(RESULT_SHEET);
 
-    if (res === ui.Button.YES) {
-        deleteFromCrud_devicesList();
-    }
+        Logger.log("🟢 Функція видалення стартувала");
 
-    e.range.uncheck();
-}
-
-function deleteFromCrud_devicesList() {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const crudSheet = ss.getSheetByName('CRUD пристоїв');
-    const deviceSheet = ss.getSheetByName('Д пристроїв');
-
-    const nameToDelete = (crudSheet.getRange('J284').getValue() || '').toString().trim();
-    if (!nameToDelete) {
-        SpreadsheetApp.getUi().alert('⚠️ J284 порожнє.');
-        return;
-    }
-
-    try {
-        const names = deviceSheet.getRange(1, 5, deviceSheet.getLastRow()).getValues(); // колонка E
-        const index = names.findIndex(r => (r[0] || '').toString().trim() === nameToDelete);
-        if (index === -1) {
-            SpreadsheetApp.getUi().alert(`❌ "${nameToDelete}" не знайдено.`);
-            TechDeviceLog(
-                OperationType.DELETE,
-                StatusType.ERROR,
-                `Device "${nameToDelete}" not found`
-            );
+        if (!crudSheet || !resultSheet) {
+            Logger.log("❌ Один із аркушів не знайдено");
             return;
         }
 
-        deviceSheet.deleteRow(index + 1);
-        crudSheet.getRange('J284').clearContent();
-        SpreadsheetApp.getUi().alert(`✅ "${nameToDelete}" видалено.`);
-        TechDeviceLog(
-            OperationType.DELETE,
-            StatusType.SUCCESS,
-            `Deleted device "${nameToDelete}"`
-        );
-    } catch (e) {
-        TechDeviceLog(
-            OperationType.DELETE,
-            StatusType.ERROR,
-            `Error deleting "${nameToDelete}": ${e.message}`
-        );
-        throw e;
+        const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
+        Logger.log(`🔍 Назва для видалення: "${nameToDelete}"`);
+
+        if (!nameToDelete) {
+            ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
+            crudSheet.getRange(TRIGGER_CELL).uncheck();
+            return;
+        }
+
+        const lastRow = resultSheet.getLastRow();
+        const nameRange = resultSheet.getRange(`${RESULT_COL_LETTER}1:${RESULT_COL_LETTER}${lastRow}`);
+        const nameValues = nameRange.getValues();
+
+        let found = false;
+
+        for (let i = 0; i < nameValues.length; i++) {
+            const currentName = nameValues[i][0].toString().trim();
+            Logger.log(`🔎 Порівнюємо: "${currentName}"`);
+
+            if (currentName === nameToDelete) {
+                resultSheet.deleteRow(i + 1);
+                found = true;
+                Logger.log(`✅ Видалено рядок ${i + 1}`);
+                break;
+            }
+        }
+
+        if (!found) {
+            Logger.log("⚠️ Не знайдено рядок для видалення.");
+            ui.alert(`⚠️ Пристрій "${nameToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
+        } else {
+            ui.alert(`✅ Пристрій "${nameToDelete}" успішно видалено.`);
+        }
+
+        crudSheet.getRange(TRIGGER_CELL).uncheck();
+        Logger.log("☑️ Чекбокс знято");
     }
-}
+};

@@ -173,3 +173,20 @@ function onEdit_deleteTechDevice(e) {
         e.range.uncheck();
     }
 }
+
+function onEdit_deleteTechDevice(e) {
+    const sheet = e.range.getSheet();
+    const cell = e.range;
+
+    if (
+        sheet.getName() !== "CRUD Д пристроїв" ||
+        cell.getA1Notation() !== "D284" ||
+        !cell.isChecked()
+    ) {
+        Logger.log("🎯 Неправильна клітинка або лист, виходимо.");
+        return;
+    }
+
+    Logger.log("🟥 Чекбокс активований, запускаємо DeleteTechDeviceService...");
+    DeleteTechDeviceService.deleteDeviceFromResultSheet();
+}
