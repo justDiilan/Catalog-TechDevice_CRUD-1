@@ -19,11 +19,12 @@ const DeleteTechDeviceService = {
             return;
         }
 
-        const nameToDeleteRaw = crudSheet.getRange(NAME_CELL).getValue().toString();
-        const nameToDelete = nameToDeleteRaw.trim().replace(/\s+/g, ' ').toLowerCase();
-        Logger.log(`🔍 Назва для видалення (очищена): "${nameToDelete}"`);
+        const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
+        const cleanedToDelete = nameToDelete.replace(/\s+/g, ' ');
 
-        if (!nameToDelete) {
+        Logger.log(`🔍 Назва для видалення: "${cleanedToDelete}"`);
+
+        if (!cleanedToDelete) {
             ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
             crudSheet.getRange(TRIGGER_CELL).uncheck();
             return;
@@ -36,11 +37,12 @@ const DeleteTechDeviceService = {
         let found = false;
 
         for (let i = 0; i < nameValues.length; i++) {
-            const currentNameRaw = nameValues[i][0].toString();
-            const currentName = currentNameRaw.trim().replace(/\s+/g, ' ').toLowerCase();
-            Logger.log(`🔎 Порівняння R${i + 1}: "${currentName}" === "${nameToDelete}"`);
+            const cellValue = nameValues[i][0].toString().trim();
+            const lines = cellValue.split('\n').map(s => s.trim().replace(/\s+/g, ' '));
 
-            if (currentName === nameToDelete) {
+            Logger.log(`🔎 R${i + 1}: "${cellValue}" -> [${lines.join(' | ')}]`);
+
+            if (lines.includes(cleanedToDelete)) {
                 resultSheet.deleteRow(i + 1);
                 found = true;
                 Logger.log(`✅ Видалено рядок ${i + 1}`);
@@ -50,9 +52,9 @@ const DeleteTechDeviceService = {
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(`⚠️ Пристрій "${nameToDeleteRaw}" не знайдено у таблиці 'Д пристоїв'.`);
+            ui.alert(`⚠️ Пристрій "${cleanedToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
         } else {
-            ui.alert(`✅ Пристрій "${nameToDeleteRaw}" успішно видалено.`);
+            ui.alert(`✅ Пристрій "${cleanedToDelete}" успішно видалено.`);
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
