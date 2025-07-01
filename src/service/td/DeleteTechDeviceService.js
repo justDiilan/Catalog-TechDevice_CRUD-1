@@ -29,7 +29,7 @@ const DeleteTechDeviceService = {
         }
 
         const lastRow = resultSheet.getLastRow();
-        const nameRange = resultSheet.getRange(${RESULT_COL_LETTER}1:${RESULT_COL_LETTER}${lastRow});
+        const nameRange = resultSheet.getRange(`${RESULT_COL_LETTER}1:${RESULT_COL_LETTER}${lastRow}`);
         const nameValues = nameRange.getValues();
 
         let found = false;
