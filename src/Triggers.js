@@ -64,6 +64,8 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
+
+
 function createDeleteTechDeviceTrigger() {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const triggerName = "onEdit_deleteTechDevice";
@@ -76,8 +78,6 @@ function createDeleteTechDeviceTrigger() {
     const msg = "✅ Створено тригер для видалення: " + triggerName;
     Logger.log(msg);
 }
-
-
 
 
 
