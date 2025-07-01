@@ -128,52 +128,6 @@ function onEdit_UpdateTechDeviceBtn(e) {
     }
 }
 
-// ===== DELETE =====
-function onEdit_deleteTechDevice(e) {
-    const cfg = getDeleteTechDeviceConfig();
-    const sh  = e.range.getSheet();
-
-    // Проверка: правильная ячейка-триггер, и чек
-    if (
-        sh.getName() + '!' + e.range.getA1Notation() !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
-
-    const ui = SpreadsheetApp.getUi();
-    if (ui.alert(
-        'Видалити пристрій?',
-        `Ви дійсно хочете видалити пристрій з '${cfg.resultSheetName}'?`,
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
-        return;
-    }
-
-    try {
-        const ss        = SpreadsheetApp.getActive();
-        const crud      = ss.getSheetByName('CRUD Д пристроїв');
-        const deviceSh  = ss.getSheetByName(cfg.resultSheetName);
-        const hdrRow    = cfg.headerRow;
-        // читаем ключ из keyCellA1
-        const key = crud.getRange(cfg.keyCellA1).getValue().toString().trim();
-        if (!key) throw new Error(`Порожній ключ у ${cfg.keyCellA1}`);
-
-        // ищем и удаляем
-        const ids = deviceSh.getRange(hdrRow+1, cfg.keyOffset, deviceSh.getLastRow()-hdrRow).getValues().flat();
-        const idx = ids.indexOf(key);
-        if (idx < 0) throw new Error(`Ключ "${key}" не знайдено`);
-        deviceSh.deleteRow(hdrRow + 1 + idx);
-        // чистим CRUD
-        crud.getRange(cfg.keyCellA1).clearContent();
-
-        ui.alert(`✅ Видалено "${key}".`);
-    } catch (err) {
-        ui.alert(`❌ Помилка при видаленні: ${err.message}`);
-    } finally {
-        e.range.uncheck();
-    }
-}
-
 function onEdit_deleteTechDevice(e) {
     const sheet = e.range.getSheet();
     const cell = e.range;
@@ -188,5 +142,5 @@ function onEdit_deleteTechDevice(e) {
     }
 
     Logger.log("🟥 Чекбокс активований, запускаємо DeleteTechDeviceService...");
-    DeleteTechDeviceService.deleteDeviceFromResultSheet();
+    DeleteTechDeviceService.deleteDeviceFromResultSheet(); // в ньому вже є alert і пояснення
 }
