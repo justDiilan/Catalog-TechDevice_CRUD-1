@@ -20,7 +20,7 @@ const DeleteTechDeviceService = {
         }
 
         const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
-        Logger.log('🔍 Назва для видалення: $'{nameToDelete}'');
+        Logger.log(`🔍 Назва для видалення: ${nameToDelete}`);
 
         if (!nameToDelete) {
             ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
