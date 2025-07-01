@@ -19,7 +19,7 @@ const DeleteTechDeviceService = {
             return;
         }
 
-        const nameToDelete = crudSheet.getRange(NAME_CELL).getDisplayValue().toString().trim();
+        const nameToDelete = crudSheet.getRange(NAME_CELL).getValue().toString().trim();
         Logger.log(`🔍 Назва для видалення: "${nameToDelete}"`);
 
         if (!nameToDelete) {
@@ -29,34 +29,28 @@ const DeleteTechDeviceService = {
         }
 
         const lastRow = resultSheet.getLastRow();
-        if (lastRow < 2) {
-            Logger.log("⚠️ У таблиці 'Д пристроїв' немає даних.");
-            ui.alert("⚠️ Таблиця 'Д пристроїв' порожня або не заповнена.");
-            crudSheet.getRange(TRIGGER_CELL).uncheck();
-            return;
-        }
-
         const nameRange = resultSheet.getRange(`${RESULT_COL_LETTER}1:${RESULT_COL_LETTER}${lastRow}`);
         const nameValues = nameRange.getValues();
 
         let found = false;
 
         for (let i = 0; i < nameValues.length; i++) {
-            const currentName = (nameValues[i][0] || "").toString().trim();
-            Logger.log(`🔎 Порівняння R${i + 1}: "${currentName}" === "${nameToDelete}"`);
+            const currentName = nameValues[i][0].toString().trim();
+            Logger.log(`🔎 Порівнюємо: "${currentName}"`);
 
             if (currentName === nameToDelete) {
                 resultSheet.deleteRow(i + 1);
-                Logger.log(`✅ Видалено рядок ${i + 1} з назвою "${currentName}"`);
-                ui.alert(`✅ Пристрій "${nameToDelete}" успішно видалено.`);
                 found = true;
+                Logger.log(`✅ Видалено рядок ${i + 1}`);
                 break;
             }
         }
 
         if (!found) {
             Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(`⚠️ Пристрій "${nameToDelete}" не знайдено у таблиці 'Д пристроїв'.`);
+            ui.alert(`⚠️ Пристрій "${nameToDelete}" не знайдено у таблиці 'Д пристоїв'.`);
+        } else {
+            ui.alert(`✅ Пристрій "${nameToDelete}" успішно видалено.`);
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
