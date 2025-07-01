@@ -79,7 +79,7 @@ function getDeleteTechDeviceConfig() {
     const cell = ss.getRange('Config!A4');
     const fmla = cell.getFormula();
     if (!fmla) throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
-    const re = /CFG_DeleteTechDevice\(\s*'[^']+'!([A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*([A-Za-z]+\d+)\s*;\s*([0-9]+)\s*\)/i;
+    const re = /CFG_UpdateKeyTechDevice\(\s*'[^']+'!([A-Za-z]+\d+:[A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([A-Za-z0-9_]+)\s*\)/i;
     const m  = fmla.match(re);
     if (!m) throw new Error('Не удалось разобрать CFG_DeleteTechDevice');
     return {
