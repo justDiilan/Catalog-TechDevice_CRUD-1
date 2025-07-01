@@ -31,14 +31,33 @@ function deleteFromCrud_devicesList() {
         return;
     }
 
-    const names = deviceSheet.getRange(1, 5, deviceSheet.getLastRow()).getValues(); // колонка E
-    const index = names.findIndex(r => (r[0] || '').toString().trim() === nameToDelete);
-    if (index === -1) {
-        SpreadsheetApp.getUi().alert(`❌ "${nameToDelete}" не знайдено.`);
-        return;
-    }
+    try {
+        const names = deviceSheet.getRange(1, 5, deviceSheet.getLastRow()).getValues(); // колонка E
+        const index = names.findIndex(r => (r[0] || '').toString().trim() === nameToDelete);
+        if (index === -1) {
+            SpreadsheetApp.getUi().alert(`❌ "${nameToDelete}" не знайдено.`);
+            TechDeviceLog(
+                OperationType.DELETE,
+                StatusType.ERROR,
+                `Device "${nameToDelete}" not found`
+            );
+            return;
+        }
 
-    deviceSheet.deleteRow(index + 1);
-    crudSheet.getRange('J284').clearContent();
-    SpreadsheetApp.getUi().alert(`✅ "${nameToDelete}" видалено.`);
+        deviceSheet.deleteRow(index + 1);
+        crudSheet.getRange('J284').clearContent();
+        SpreadsheetApp.getUi().alert(`✅ "${nameToDelete}" видалено.`);
+        TechDeviceLog(
+            OperationType.DELETE,
+            StatusType.SUCCESS,
+            `Deleted device "${nameToDelete}"`
+        );
+    } catch (e) {
+        TechDeviceLog(
+            OperationType.DELETE,
+            StatusType.ERROR,
+            `Error deleting "${nameToDelete}": ${e.message}`
+        );
+        throw e;
+    }
 }

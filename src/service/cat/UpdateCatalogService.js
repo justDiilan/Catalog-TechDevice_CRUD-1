@@ -32,7 +32,7 @@ function editFromCrudToResult_cat() {
     ui.alert('❌ Помилка валідації! Виправте та спробуйте знову.');
     CatalogLog(
         OperationType.UPDATE,
-        StatusType.FAILURE,
+        StatusType.ERROR,
         `Validation failed on rows: ${bad.join(', ')}`
         );
     return;
