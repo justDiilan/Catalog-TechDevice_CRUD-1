@@ -23,15 +23,15 @@ function ensureLogSheet(logSheetName) {
 function MyLogFunc(logSheetName, operation, status, comment) {
     const sheet = ensureLogSheet(logSheetName);
     const timestamp = new Date();
-    sheet.appendRow([ operation, status, comment, timestamp ]);
+    sheet.appendRow([operation, status, comment, timestamp]);
 }
 
 /** Обгортка для логування операцій на «Д пристроїв» */
-function TechDeviceLog(operation, status, comment) {
+function TechDeviceLog(operation, status, comment = "") {
     MyLogFunc('Технічний пристрій ЛОГ', operation, status, comment);
 }
 
 /** Обгортка для логування операцій на «КАТАЛОГ» */
-function CatalogLog(operation, status, comment) {
+function CatalogLog(operation, status, comment = "") {
     MyLogFunc('Каталог ЛОГ', operation, status, comment);
 }
