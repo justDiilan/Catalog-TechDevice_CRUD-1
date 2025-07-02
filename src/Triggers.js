@@ -10,6 +10,8 @@ function initTriggers() {
 
     /* TechDevice */
 
+    createTESTAddTechDeviceTrigger(spreadsheet, summary);
+
     createAddTechDeviceTrigger(spreadsheet, summary);
 
     createUpdateKeyZoneTechDeviceTrigger(spreadsheet, summary);
