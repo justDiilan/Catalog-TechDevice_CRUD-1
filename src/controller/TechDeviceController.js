@@ -5,13 +5,13 @@
 // ===== ADD =====
 function onEdit_AddTechDeviceBtn(e) {
     const cfg = getAddTechDeviceConfig();
-    const sh  = e.range.getSheet();
-    const a1  = e.range.getA1Notation();
+    const sh = e.range.getSheet();
+    const a1 = e.range.getA1Notation();
 
     // Проверка: лист, ячейка и чек
     if (
-        sh.getName()   !== cfg.triggerSheetName ||
-        a1             !== cfg.triggerCellA1 ||
+        sh.getName() !== cfg.triggerSheetName ||
+        a1 !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
@@ -43,7 +43,7 @@ function onEdit_AddTechDeviceBtn(e) {
     }
 
     try {
-        const { added, skipped } = AddTechDeviceService.addTechDevices(rows, cfg);
+        const {added, skipped} = AddTechDeviceService.addTechDevices(rows, cfg);
         ui.alert(`✅ Додано ${added.length}, пропущено ${skipped.length}.`);
     } catch (err) {
         ui.alert(`❌ Помилка: ${err.message}`);
@@ -55,25 +55,25 @@ function onEdit_AddTechDeviceBtn(e) {
 // ===== FETCH BY KEY =====
 function onEdit_UpdateKeyZoneTechDevice(e) {
     const cfg = getUpdateKeyTechDeviceConfig();
-    const sh  = e.range.getSheet();
-    const r   = e.range.getRow();
-    const c   = e.range.getColumn();
+    const sh = e.range.getSheet();
+    const r = e.range.getRow();
+    const c = e.range.getColumn();
 
     if (
         sh.getName() !== cfg.triggerSheetName ||
-        !cfg.keyRows.includes(r)        ||
-        c            !== cfg.triggerCol
+        !cfg.keyRows.includes(r) ||
+        c !== cfg.triggerCol
     ) return;
 
-    const val = (e.value||'').toString().trim();
+    const val = (e.value || '').toString().trim();
     if (!val) return;
 
     try {
         UpdateTechDeviceService.fetchTechDeviceDataByKey({
-            inputValue:    val,
-            sheet:         sh,
-            targetRow:     r,
-            config:        cfg,
+            inputValue: val,
+            sheet: sh,
+            targetRow: r,
+            config: cfg,
             ignoredHeaders: cfg.ignoredHeaders
         });
     } catch (err) {
@@ -84,15 +84,15 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
 // ===== UPDATE BTN =====
 function onEdit_UpdateTechDeviceBtn(e) {
     const cfg = getEditTechDeviceConfig();
-    const sh  = e.range.getSheet();
-    const a1  = e.range.getA1Notation();
+    const sh = e.range.getSheet();
+    const a1 = e.range.getA1Notation();
 
     // 1) Лист должен совпасть
     // 2) Ячейка-триггер (A1notation)
     // 3) Чек-бокс
     if (
-        sh.getName()   !== cfg.triggerSheetName ||
-        a1             !== cfg.triggerCellA1 ||
+        sh.getName() !== cfg.triggerSheetName ||
+        a1 !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
@@ -120,7 +120,7 @@ function onEdit_UpdateTechDeviceBtn(e) {
     // Преобразуем ввод в массив абсолютных rowIndex
     let raw = parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
     // Если пользователь ввёл абсолютные номера
-    let rows = raw.every(r => r >= cfg.keyRows[0] && r <= cfg.keyRows[cfg.keyRows.length-1])
+    let rows = raw.every(r => r >= cfg.keyRows[0] && r <= cfg.keyRows[cfg.keyRows.length - 1])
         ? raw
         : raw.map(r => cfg.keyRows[0] + r - 1);
 
@@ -142,14 +142,14 @@ function onEdit_UpdateTechDeviceBtn(e) {
 
 // ===== DELETE =====
 function onEdit_deleteTechDevice(e) {
-    const cfg   = getDeleteTechDeviceConfig();
-    const sh    = e.range.getSheet();
-    const a1    = e.range.getA1Notation();
-    const ui    = SpreadsheetApp.getUi();
+    const cfg = getDeleteTechDeviceConfig();
+    const sh = e.range.getSheet();
+    const a1 = e.range.getA1Notation();
+    const ui = SpreadsheetApp.getUi();
 
     if (
         sh.getName() !== cfg.triggerSheetName ||
-        a1           !== cfg.triggerCellA1 ||
+        a1 !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
@@ -164,10 +164,10 @@ function onEdit_deleteTechDevice(e) {
 
     try {
         DeleteTechDeviceService.deleteDeviceFromResultSheet({
-            crudSheetName:  cfg.triggerSheetName,
+            crudSheetName: cfg.triggerSheetName,
             resultSheetName: cfg.resultSheetName,
-            keyCellA1:      cfg.keyCellA1,
-            headerRow:      cfg.headerRow
+            keyCellA1: cfg.keyCellA1,
+            headerRow: cfg.headerRow
         });
         ui.alert('✅ Пристрій видалено.');
     } catch (err) {
@@ -176,7 +176,6 @@ function onEdit_deleteTechDevice(e) {
         e.range.uncheck();
     }
 }
-
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -219,8 +218,10 @@ function onEdit_TESTAddTechDeviceBtn(e) {
         "Ви хочете додати пристрої до аркуша 'Д пристроїв'?",
         ui.ButtonSet.YES_NO
     );
+
     if (confirm !== ui.Button.YES) {
         Logger.log("User canceled operation.");
+        TechDeviceLog(OperationType.ADD, StatusType.SKIPPED)
         range.uncheck();
         return;
     }
@@ -231,7 +232,9 @@ function onEdit_TESTAddTechDeviceBtn(e) {
         ui.ButtonSet.OK_CANCEL
     );
     if (prompt.getSelectedButton() !== ui.Button.OK) {
-        Logger.log("User canceled row input prompt.");
+        msg = "User canceled row input prompt.";
+        Logger.log(msg);
+        TechDeviceLog(OperationType.ADD, StatusType.SKIPPED)
         range.uncheck();
         return;
     }
@@ -247,7 +250,7 @@ function onEdit_TESTAddTechDeviceBtn(e) {
 
     Logger.log("Selected rows for addition: %s", selectedRows.join(", "));
 
-    const { added, skipped } = AddTechDeviceService.addTechDevices(selectedRows, config);
+    const {added, skipped} = AddTechDeviceService.addTechDevices(selectedRows, config);
 
     const summary = [
         `✅ Added: ${added.length}`,
