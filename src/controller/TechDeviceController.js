@@ -127,14 +127,20 @@ function onEdit_UpdateTechDeviceBtn(e) {
         e.range.uncheck();
     }
 }
-
 function onEdit_deleteTechDevice(e) {
     const sheet = e.range.getSheet();
     const cell = e.range;
 
+    const config = {
+        TRIGGER_CELL: "D284",
+        NAME_CELL: "J284",
+        CRUD_SHEET: "CRUD Д пристроїв",
+        RESULT_SHEET: "Д пристроїв"
+    };
+
     if (
-        sheet.getName() !== "CRUD Д пристроїв" ||
-        cell.getA1Notation() !== "D284" ||
+        sheet.getName() !== config.CRUD_SHEET ||
+        cell.getA1Notation() !== config.TRIGGER_CELL ||
         !cell.isChecked()
     ) {
         Logger.log("🎯 Неправильна клітинка або лист, виходимо.");
@@ -142,8 +148,9 @@ function onEdit_deleteTechDevice(e) {
     }
 
     Logger.log("🟥 Чекбокс активований, запускаємо DeleteTechDeviceService...");
-    DeleteTechDeviceService.deleteDeviceFromResultSheet(); // в ньому вже є alert і пояснення
+    DeleteTechDeviceService.deleteDeviceFromResultSheet(config); // передаємо конфіг
 }
+
 
 
 /////////////////////////////////////////////////////////////////////////////
