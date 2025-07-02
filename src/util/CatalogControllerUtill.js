@@ -49,13 +49,6 @@ function parseInputToIndices_cat(input, baseRow) {
   return Array.from(indices).sort((a, b) => a - b);
 }
 
-
-function clearPreviousFormatting_cat(sheet, rows) {
-  rows.forEach(r =>
-    sheet.getRange(r, 6, 1, sheet.getLastColumn() - 5).setBackground(null)
-  );
-}
-
 /* --- тепер фарбуємо tech-стовпець + 2 наступних (DN, DO …) --- */
 function highlightValidationErrors_cat(sheet, rows) {
   const checkRow = sheet.getRange(6, 6, 1, sheet.getLastColumn() - 5).getValues()[0];
