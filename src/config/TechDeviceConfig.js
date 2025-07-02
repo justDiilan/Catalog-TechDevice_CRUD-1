@@ -17,23 +17,44 @@ function _parseTrigger(triggerArg) {
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const fmla = ss.getRange('Config!A1').getFormula();
-    if (!fmla.includes('CFG_AddTechDevice(')) throw new Error('В Config!A1 нет CFG_AddTechDevice');
-    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+    if (!fmla.includes('CFG_AddTechDevice(')) {
+        throw new Error('В Config!A1 нет CFG_AddTechDevice');
+    }
+    const args = fmla
+        .slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
         .split(';').map(s=>s.trim());
-    if (args.length < 9) throw new Error(`Ожидал 9 аргументов, получил ${args.length}`);
-    const trg    = _parseTrigger(args[0]);
-    const result = args[1].replace(/^"+|"+$/g,'');
+    if (args.length < 10) throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
+
+    // 1) trigger
+    const trg   = _parseTrigger(args[0]);
+    // 2) resultSheet
+    const res   = args[1].replace(/^"+|"+$/g,'');
+    // 3) headerRow
+    const hdr   = Number(args[2]);
+    // 4–6 baseRow, maxOffset, startCol
+    const base  = Number(args[3]);
+    const maxO  = Number(args[4]);
+    const stCol = Number(args[5]);
+    // 7–8 triggerCol, keyOffset
+    const trCol = Number(args[6]);
+    const keyOf = Number(args[7]);
+    // 9) blocks
+    const blocks = parseBlockRanges(args[8].replace(/^"+|"+$/g,''));
+    //10) ignored
+    const ignored = ss.getRangeByName(args[9]).getValues().flat();
+
     return {
         triggerSheetName: trg.sheetName,
         triggerCellA1:    trg.cellA1,
-        resultSheetName:  result,
-        baseRow:          Number(args[2]),
-        maxOffset:        Number(args[3]),
-        startCol:         Number(args[4]),
-        triggerCol:       Number(args[5]),
-        keyOffset:        Number(args[6]),
-        readBlocks:       parseBlockRanges(args[7].replace(/^"+|"+$/g,'')),
-        ignoredHeaders:   ss.getRangeByName(args[8]).getValues().flat()
+        resultSheetName:  res,
+        headerRow:        hdr,
+        baseRow:          base,
+        maxOffset:        maxO,
+        startCol:         stCol,
+        triggerCol:       trCol,
+        keyOffset:        keyOf,
+        readBlocks:       blocks,
+        ignoredHeaders:   ignored
     };
 }
 
