@@ -79,43 +79,58 @@ function getUpdateKeyTechDeviceConfig() {
 }
 
 /**
- * CFG_EditTechDevice(trigger; resultSheet; rowsRange; triggerCol;
- *                    headerRow; ignoredRangeName)
+ * CFG_EditTechDevice → config object
  */
 function getEditTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const fmla = ss.getRange('Config!A3').getFormula();
-    if (!fmla.includes('CFG_EditTechDevice(')) throw new Error('В Config!A3 нет CFG_EditTechDevice');
+    if (!fmla.includes('CFG_EditTechDevice(')) {
+        throw new Error('В Config!A3 нет CFG_EditTechDevice');
+    }
 
+    // Получаем текст аргументов между скобками и сплитим по ;
     const args = fmla
-        .slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
-        .split(';').map(s => s.trim());
-    if (args.length < 6) throw new Error(`Ожидал 6 аргументов для редактирования, получил ${args.length}`);
+        .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'))
+        .split(';')
+        .map(s => s.trim());
 
-    // 1) триггер: 'Sheet'!D279
-    const trg    = _parseTrigger(args[0]);
-    // 2) лист результата, например "Д пристроїв"
-    const res    = args[1].replace(/^"+|"+$/g,'');
-    // 3) диапазон строк как "279:283"
-    const keyRows = parseRowRange(args[2].replace(/^"+|"+$/g,''));
-    // 4) колонка-триггер (число)
-    const trCol  = Number(args[3]);
-    // 5) строка заголовков
-    const hdrRow = Number(args[4]);
-    // 6) именованный диапазон игнор-заголовков
-    const ignored= ss.getRangeByName(args[5]).getValues().flat();
+    if (args.length < 9) {
+        throw new Error(`Ожидал 9 аргументов в CFG_EditTechDevice, получил ${args.length}`);
+    }
+
+    // 1) triggerCell
+    const trg        = _parseTrigger(args[0]);
+    // 2) sourceSheetName
+    const sourceSh   = args[1].replace(/^"+|"+$/g,'');
+    // 3) keyRowsRange → [279,280…]
+    const keyRows    = parseRowRange(args[2].replace(/^"+|"+$/g,''));
+    // 4) editCol
+    const editCol    = Number(args[3]);
+    // 5) sourceKeyCol
+    const sourceKeyCol = Number(args[4]);
+    // 6) triggerCol
+    const triggerCol = Number(args[5]);
+    // 7) headerRow
+    const headerRow  = Number(args[6]);
+    // 8) startCol
+    const startCol   = Number(args[7]);
+    // 9) ignoredHeaders
+    const ignored    = ss.getRangeByName(args[8]).getValues().flat();
 
     return {
-        // именно сюда смотрит сервис
+        // для сервиса
         calcSheetName:    trg.sheetName,
-        // эти — для проверок в контроллере
-        triggerSheetName: trg.sheetName,
-        triggerCellA1:    trg.cellA1,
-        resultSheetName:  res,
+        sourceSheetName:  sourceSh,
+        editCol,
+        sourceKeyCol,
+        triggerCol,
+        headerRow,
+        startCol,
         keyRows,
-        triggerCol:       trCol,
-        headerRow:        hdrRow,
-        ignoredHeaders:   ignored
+        ignoredHeaders:   ignored,
+        // для контроллера
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1
     };
 }
 

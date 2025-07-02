@@ -46,16 +46,25 @@ function CFG_UpdateKeyTechDevice(keyRangeA1, sourceSheetName,
 /**
  * @customfunction
  * @param {A1Notation} triggerCell            Ссылка на чек-бокс, напр. 'CRUD Д пристроїв'!D279
- * @param {string}     resultSheetName        Лист-результата, напр. "Д пристроїв"
+ * @param {string}     sourceSheetName        Лист-результата, напр. "Д пристроїв"
  * @param {string}     keyRowsRange           Текст вида "279:283"
- * @param {number}     triggerCol             Колонка чек-бокса (K→11)
+ * @param {number}     editCol                 Колонка, где вводят ключ в CRUD (J→10)
+ * @param {number}     sourceKeyCol           Колонка-ключа в листе-результате (E→5)
+ * @param {number}     triggerCol             Колонка чек-бокса (D→4)
  * @param {number}     headerRow              Строка заголовков (5)
+ * @param {number}     startCol               Первая колонка для записи данных (A→1)
  * @param {Range}      ignoredHeadersRange    Именованный диапазон для игнор-заголовков
- * @return {string}                          Всегда "OK"
+ * @return {string}                            Всегда "OK"
  */
-function CFG_EditTechDevice(triggerCell, resultSheetName,
-                            keyRowsRange, triggerCol,
-                            headerRow, ignoredHeadersRange) {
+function CFG_EditTechDevice(triggerCell,
+                            sourceSheetName,
+                            keyRowsRange,
+                            editCol,
+                            sourceKeyCol,
+                            triggerCol,
+                            headerRow,
+                            startCol,
+                            ignoredHeadersRange) {
     return "OK";
 }
 

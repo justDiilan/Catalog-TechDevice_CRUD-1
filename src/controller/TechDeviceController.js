@@ -87,6 +87,9 @@ function onEdit_UpdateTechDeviceBtn(e) {
     const sh  = e.range.getSheet();
     const a1  = e.range.getA1Notation();
 
+    // 1) Лист должен совпасть
+    // 2) Ячейка-триггер (A1notation)
+    // 3) Чек-бокс
     if (
         sh.getName()   !== cfg.triggerSheetName ||
         a1             !== cfg.triggerCellA1 ||
@@ -96,16 +99,17 @@ function onEdit_UpdateTechDeviceBtn(e) {
     const ui = SpreadsheetApp.getUi();
     if (ui.alert(
         'Оновлення пристроїв',
-        `Перенести зміни до '${cfg.resultSheetName}'?`,
+        `Перенести зміни до '${cfg.sourceSheetName}'?`,
         ui.ButtonSet.YES_NO
     ) !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }
 
+    // Запрашиваем номера CRUD-строк (1..n или абсолютные, можно доработать)
     const prompt = ui.prompt(
         'Які рядки оновити?',
-        `Введіть в діапазон ${cfg.keyRows.join(', ')}`,
+        `Введіть номери (відносно ${cfg.keyRows.join(', ')})`,
         ui.ButtonSet.OK_CANCEL
     );
     if (prompt.getSelectedButton() !== ui.Button.OK) {
@@ -113,7 +117,13 @@ function onEdit_UpdateTechDeviceBtn(e) {
         return;
     }
 
-    const rows = parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
+    // Преобразуем ввод в массив абсолютных rowIndex
+    let raw = parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
+    // Если пользователь ввёл абсолютные номера
+    let rows = raw.every(r => r >= cfg.keyRows[0] && r <= cfg.keyRows[cfg.keyRows.length-1])
+        ? raw
+        : raw.map(r => cfg.keyRows[0] + r - 1);
+
     if (!rows.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
