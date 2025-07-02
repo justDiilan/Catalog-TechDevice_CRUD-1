@@ -6,7 +6,6 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        // Масив для сенсора та його деталей
         const sensorDetailKeys = [
             "Що вимірюємо", "Формула речовини, яку вимірюємо", "спрощена назва",
             "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
@@ -15,7 +14,6 @@ const DataFetchUtil = {
         for (const [header, value] of orderedPairs) {
             let foundIndex = -1;
 
-            // Спочатку шукаємо заголовок у залишкових значеннях після currentSearchIndex
             for (let i = currentSearchIndex; i < headers.length; i++) {
                 if (headers[i].trim() === header.trim()) {
                     foundIndex = i;
@@ -23,9 +21,7 @@ const DataFetchUtil = {
                 }
             }
 
-            // Якщо не знайдено в залишкових значеннях, шукаємо з самого початку до вже знайденого індексу
             if (foundIndex === -1) {
-                // Якщо не знайдено в залишку, шукаємо з самого початку до поточного індексу
                 for (let i = 0; i < currentSearchIndex; i++) {
                     if (headers[i].trim() === header.trim()) {
                         foundIndex = i;
@@ -34,16 +30,14 @@ const DataFetchUtil = {
                 }
             }
 
-            // Якщо заголовок не знайдений, пропускаємо
-            if (foundIndex === -1) {
-                continue;
-            }
+            if (foundIndex === -1) continue;
 
             const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
 
-            // Якщо сенсор, то додаткові значення записуються в наступні стовпці
+            currentSearchIndex = foundIndex + 1;
+
             if (sensorDetailKeys.includes(header)) {
                 let sensorDetailIndex = foundIndex + 1;
                 for (const sensorDetailKey of sensorDetailKeys) {
@@ -55,11 +49,9 @@ const DataFetchUtil = {
                     }
                 }
             }
-
-            // Оновлюємо currentSearchIndex після того, як знайдений заголовок
-            currentSearchIndex = foundIndex + 1;
         }
-    },
+    }
+},
 
     /**
      * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
