@@ -50,7 +50,7 @@ const DataFetchUtil = {
                 }
             }
         }
-    }
+    },
 
     /**
      * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
@@ -66,7 +66,7 @@ const DataFetchUtil = {
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
     getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
-                                      headersRowNumber = 5) {
+                                     headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
