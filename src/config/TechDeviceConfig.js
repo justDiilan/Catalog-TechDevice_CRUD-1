@@ -22,26 +22,31 @@ function getAddTechDeviceConfig() {
     }
     const args = fmla
         .slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
-        .split(';').map(s=>s.trim());
-    if (args.length < 10) throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
+        .split(';').map(s => s.trim());
+    if (args.length < 10) {
+        throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
+    }
 
     // 1) trigger
-    const trg   = _parseTrigger(args[0]);
+    const trg      = _parseTrigger(args[0]);
     // 2) resultSheet
-    const res   = args[1].replace(/^"+|"+$/g,'');
+    const res      = args[1].replace(/^"+|"+$/g, '');
     // 3) headerRow
-    const hdr   = Number(args[2]);
-    // 4–6 baseRow, maxOffset, startCol
-    const base  = Number(args[3]);
-    const maxO  = Number(args[4]);
-    const stCol = Number(args[5]);
-    // 7–8 triggerCol, keyOffset
-    const trCol = Number(args[6]);
-    const keyOf = Number(args[7]);
+    const hdr      = Number(args[2]);
+    // 4) baseRow
+    const base     = Number(args[3]);
+    // 5) maxOffset
+    const maxO     = Number(args[4]);
+    // 6) startCol
+    const stCol    = Number(args[5]);
+    // 7) triggerCol
+    const trCol    = Number(args[6]);
+    // 8) keyOffset
+    const keyOf    = Number(args[7]);
     // 9) blocks
-    const blocks = parseBlockRanges(args[8].replace(/^"+|"+$/g,''));
-    //10) ignored
-    const ignored = ss.getRangeByName(args[9]).getValues().flat();
+    const blocks   = parseBlockRanges(args[8].replace(/^"+|"+$/g, ''));
+    // 10) ignored headers
+    const ignored  = ss.getRangeByName(args[9]).getValues().flat();
 
     return {
         triggerSheetName: trg.sheetName,

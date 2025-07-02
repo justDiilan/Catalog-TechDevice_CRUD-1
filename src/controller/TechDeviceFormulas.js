@@ -2,6 +2,7 @@
  * @customfunction
  * @param {A1Notation} triggerCell            Ссылка на чек-бокс, напр. 'CRUD Д пристроїв'!D274
  * @param {string}     resultSheetName        Имя листа-результата, напр. "Д пристроїв"
+ * @param {number}     headerRow              Номер строки заголовков, напр. 5
  * @param {number}     baseRow                Базовая строка CRUD-блока, напр. 274
  * @param {number}     maxOffset              Кол-во строк в CRUD-блоке, напр. 5
  * @param {number}     startCol               Первая колонка блока (A→1)
@@ -11,9 +12,14 @@
  * @param {Range}      ignoredHeadersRange    Именованный диапазон для игнор-заголовков
  * @return {string}                          Всегда "OK"
  */
-function CFG_AddTechDevice(triggerCell, resultSheetName,
-                           baseRow, maxOffset, startCol,
-                           triggerCol, keyOffset,
+function CFG_AddTechDevice(triggerCell,
+                           resultSheetName,
+                           headerRow,         // ← добавили
+                           baseRow,
+                           maxOffset,
+                           startCol,
+                           triggerCol,
+                           keyOffset,
                            blockRanges,
                            ignoredHeadersRange) {
     return "OK";
