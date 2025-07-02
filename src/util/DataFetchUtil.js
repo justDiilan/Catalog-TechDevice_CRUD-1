@@ -6,26 +6,22 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        // Масив для сенсора та його деталей
         const sensorDetailKeys = [
             "Що вимірюємо", "Формула речовини, яку вимірюємо", "спрощена назва",
             "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
         ];
 
         for (const [header, value] of orderedPairs) {
-                let foundIndex = -1;
+            let foundIndex = -1;
 
-            // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
             for (let i = currentSearchIndex; i < headers.length; i++) {
-                if (headers[i] === header) {
+                if (headers[i].trim() === header.trim()) {
                     foundIndex = i;
                     break;
                 }
             }
 
-            // Якщо не знайдено в залишкових значеннях, шукаємо з самого початку до вже знайденого індексу
             if (foundIndex === -1) {
-                // Якщо не знайдено в залишку, шукаємо з самого початку до поточного індексу
                 for (let i = 0; i < currentSearchIndex; i++) {
                     if (headers[i].trim() === header.trim()) {
                         foundIndex = i;
@@ -34,16 +30,14 @@ const DataFetchUtil = {
                 }
             }
 
-                if (foundIndex === -1) {
-                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
-                    continue;
-                }
+            if (foundIndex === -1) continue;
 
             const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
 
-            // Якщо сенсор, то додаткові значення записуються в наступні стовпці
+            currentSearchIndex = foundIndex + 1;
+
             if (sensorDetailKeys.includes(header)) {
                 let sensorDetailIndex = foundIndex + 1;
                 for (const sensorDetailKey of sensorDetailKeys) {
@@ -55,11 +49,9 @@ const DataFetchUtil = {
                     }
                 }
             }
-
-            // Оновлюємо currentSearchIndex після того, як знайдений заголовок
-            currentSearchIndex = foundIndex + 1;
         }
-    },
+    }
+},
 
     /**
      * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
@@ -75,7 +67,7 @@ const DataFetchUtil = {
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
     getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
-                                     headersRowNumber = 5) {
+                                      headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
         const referenceRow = sheet.getRange(targetRow, 1, 1, lastColumn).getValues()[0];
