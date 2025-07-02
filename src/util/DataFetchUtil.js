@@ -65,7 +65,7 @@ const DataFetchUtil = {
      * @param {number} [headersRowNumber=5] The row index of the headers (default is 5, but can be set to any row).
      * @returns {Array<Array<string>>} An array of key-value pairs where each pair consists of a header and its corresponding value.
      */
-    getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
+    DataFetchUtil.getFilteredHeaderValuePairsByRow(sheet, targetRow, ignoredHeaders = [],
                                       headersRowNumber = 5) {
         const lastColumn = sheet.getLastColumn();
         const headerRow = sheet.getRange(headersRowNumber, 1, 1, lastColumn).getValues()[0];
