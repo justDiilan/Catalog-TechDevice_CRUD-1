@@ -9,7 +9,9 @@ const DeleteTechDeviceService = {
         Logger.log("🟢 Функція видалення стартувала");
 
         if (!crudSheet || !resultSheet) {
-            Logger.log("❌ Один з аркушів не знайдено");
+            const msg = "❌ Один з аркушів не знайдено";
+            Logger.log(msg);
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
             return;
         }
 
@@ -18,8 +20,10 @@ const DeleteTechDeviceService = {
         Logger.log(`🔍 Назва для видалення: "${nameToDelete}"`);
 
         if (!nameToDelete) {
-            ui.alert("⚠️ Не вказано назву пристрою у клітинці " + config.NAME_CELL + ".");
+            const msg = "⚠️ Не вказано назву пристрою у клітинці " + config.NAME_CELL + ".";
+            ui.alert(msg);
             crudSheet.getRange(config.TRIGGER_CELL).uncheck();
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
             return;
         }
 
@@ -47,10 +51,11 @@ const DeleteTechDeviceService = {
                 "– Назва не повністю збігається.";
             ui.alert(msg);
             Logger.log("⚠️ Нічого не знайдено для видалення.");
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
         }
 
         crudSheet.getRange(config.TRIGGER_CELL).uncheck();
         crudSheet.getRange(config.NAME_CELL).clearContent();
-        Logger.log("☑️ Чекбокс знято та назву очищено");
+        TechDeviceLog(OperationType.DELETE, StatusType.SUCCESS, "Success");
     }
 };
