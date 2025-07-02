@@ -64,7 +64,7 @@ const AddTechDeviceService = {
     } else {
       const startCol = columnLetterToNumber('O');
       Logger.log(`Column 'O' number is: ${startCol}`);
-      clearPreviousFormatting(calcSheet, selectedRows, startCol);
+      ClearUtil.clearPreviousFormatting(calcSheet, selectedRows, startCol);
     }
 
     // ✅ Adding data

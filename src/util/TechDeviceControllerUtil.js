@@ -91,13 +91,6 @@ function highlightHeaderPairErrors(sheet, row) {
     }
 }
 
-function clearPreviousFormatting(sheet, rowIndices, startCol = 9) {
-    const totalCols = sheet.getLastColumn() - startCol + 1;
-    rowIndices.forEach(row => {
-        sheet.getRange(row, startCol, 1, totalCols).setBackground(null);
-    });
-}
-
 /**
  * Парсинг введення номерів рядків (дублює логіку з addMultipleRowsByPrompt,
  * але з урахуванням меж 1–5)

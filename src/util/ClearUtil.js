@@ -9,5 +9,12 @@ const ClearUtil = {
     clearRowContent(sheet, row) {
         const lastColumn = sheet.getLastColumn();
         sheet.getRange(row, 1, 1, lastColumn).clearContent();
+    },
+
+    clearPreviousFormatting(sheet, rowIndices, startCol = 9) {
+        const totalCols = sheet.getLastColumn() - startCol + 1;
+        rowIndices.forEach(row => {
+            sheet.getRange(row, startCol, 1, totalCols).setBackground(null);
+        });
     }
 }
