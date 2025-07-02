@@ -1,56 +1,74 @@
 const DeleteTechDeviceService = {
+    /**
+     * @param {{
+     *   triggerSheetName: string,  // CRUD-лист, напр. "CRUD Д пристроїв"
+     *   triggerCellA1:    string,  // ячейка-чекбокс, напр. "D284"
+     *   resultSheetName:  string,  // лист-результат, напр. "Д пристроїв"
+     *   keyCellA1:        string,  // ячейка с ключом, напр. "J284"
+     *   headerRow:        number   // строка заголовков (если понадобится)
+     * }} config
+     */
     deleteDeviceFromResultSheet(config) {
         const ss = SpreadsheetApp.getActiveSpreadsheet();
         const ui = SpreadsheetApp.getUi();
 
-        const crudSheet = ss.getSheetByName(config.CRUD_SHEET);
-        const resultSheet = ss.getSheetByName(config.RESULT_SHEET);
-
-        Logger.log("🟢 Функція видалення стартувала");
+        // Получаем листы по тем же именам, что в конфигах
+        const crudSheet   = ss.getSheetByName(config.triggerSheetName);
+        const resultSheet = ss.getSheetByName(config.resultSheetName);
+        Logger.log("🟢 Начинаем удаление");
 
         if (!crudSheet || !resultSheet) {
-            Logger.log("❌ Один з аркушів не знайдено");
+            const msg = "❌ Один из листов не найден: " +
+                `CRUD="${config.triggerSheetName}", RESULT="${config.resultSheetName}"`;
+            Logger.log(msg);
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
+            // Сбрасываем чек-бокс, чтобы пользователь мог попробовать ещё раз
+            if (crudSheet) crudSheet.getRange(config.triggerCellA1).uncheck();
             return;
         }
 
-        const rawName = crudSheet.getRange(config.NAME_CELL).getValue();
-        const nameToDelete = rawName.toString().trim().replace(/\s+/g, ' ');
-        Logger.log(`🔍 Назва для видалення: "${nameToDelete}"`);
+        // Читаем ключ/имя устройства из ячейки keyCellA1
+        const rawName = crudSheet.getRange(config.keyCellA1).getValue();
+        const nameToDelete = rawName
+            .toString()
+            .trim()
+            .replace(/\s+/g, ' ');
+        Logger.log(`🔍 Имя для удаления: "${nameToDelete}"`);
 
         if (!nameToDelete) {
-            ui.alert("⚠️ Не вказано назву пристрою у клітинці " + config.NAME_CELL + ".");
-            crudSheet.getRange(config.TRIGGER_CELL).uncheck();
+            const msg = `⚠️ В ячейке ${config.keyCellA1} нет названия устройства.`;
+            ui.alert(msg);
+            crudSheet.getRange(config.triggerCellA1).uncheck();
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
             return;
         }
 
-        const dataRange = resultSheet.getDataRange();
-        const data = dataRange.getValues();
+        // Перебираем данные листа-результата, ищем точное совпадение
+        const data = resultSheet.getDataRange().getValues();
         let deleted = false;
-
         for (let i = 0; i < data.length; i++) {
-            const row = data[i].map(cell => cell.toString().trim().replace(/\s+/g, ' '));
-            if (row.some(cell => cell === nameToDelete)) {
+            const row = data[i]
+                .map(cell => cell.toString().trim().replace(/\s+/g, ' '));
+            if (row.includes(nameToDelete)) {
                 resultSheet.deleteRow(i + 1);
-                Logger.log(`✅ Видалено рядок №${i + 1}`);
-                ui.alert(`✅  "${nameToDelete}" видалено.`);
+                Logger.log(`✅ Удалено в строке ${i + 1} листа "${config.resultSheetName}"`);
+                ui.alert(`✅ "${nameToDelete}" удалено.`);
                 deleted = true;
                 break;
             }
         }
 
         if (!deleted) {
-            const msg =
-                `⚠️ Пристрій "${nameToDelete}" не знайдено.\n\n` +
-                "Можливі причини:\n" +
-                "– Назва складається з кількох рядків (Alt+Enter).\n" +
-                "– Назва містить зайві пробіли або символи.\n" +
-                "– Назва не повністю збігається.";
+            const msg = `⚠️ Устройство "${nameToDelete}" не найдено на листе "${config.resultSheetName}".`;
             ui.alert(msg);
-            Logger.log("⚠️ Нічого не знайдено для видалення.");
+            Logger.log("⚠️ Ничего не удалено");
+            TechDeviceLog(OperationType.DELETE, StatusType.ERROR, msg);
+        } else {
+            TechDeviceLog(OperationType.DELETE, StatusType.SUCCESS, `Deleted "${nameToDelete}"`);
         }
 
-        crudSheet.getRange(config.TRIGGER_CELL).uncheck();
-        crudSheet.getRange(config.NAME_CELL).clearContent();
-        Logger.log("☑️ Чекбокс знято та назву очищено");
+        // Сбрасываем чек-бокс и очищаем поле с ключом
+        crudSheet.getRange(config.triggerCellA1).uncheck();
+        crudSheet.getRange(config.keyCellA1).clearContent();
     }
 };

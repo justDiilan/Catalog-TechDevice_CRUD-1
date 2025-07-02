@@ -140,18 +140,28 @@ function getEditTechDeviceConfig() {
 function getDeleteTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const fmla = ss.getRange('Config!A4').getFormula();
-    if (!fmla.includes('CFG_DeleteTechDevice(')) throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
-    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
-        .split(';').map(s=>s.trim());
-    if (args.length < 4) throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
-    const trg    = _parseTrigger(args[0]);
-    const result = args[1].replace(/^"+|"+$/g,'');
-    const keyc   = _parseTrigger(args[2]);  // 'CRUD Д пристроїв'!J284
+    if (!fmla.includes('CFG_DeleteTechDevice(')) {
+        throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
+    }
+    const args = fmla
+        .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'))
+        .split(';')
+        .map(s => s.trim());
+    if (args.length < 4) {
+        throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
+    }
+
+    const trg    = _parseTrigger(args[0]);       // { sheetName, cellA1 }
+    const result = args[1].replace(/^"+|"+$/g,''); // убираем кавычки
+    const keyc   = _parseTrigger(args[2]);
+    const headerRow = Number(args[3]);
+
     return {
-        triggerSheetName: trg.sheetName,
-        triggerCellA1:    trg.cellA1,
-        resultSheetName:  result,
-        keyCellA1:        keyc.cellA1,
-        headerRow:        Number(args[3])
+        triggerSheetName: trg.sheetName,  // e.g. "CRUD Д пристроїв"
+        triggerCellA1:    trg.cellA1,     // e.g. "D284"
+        resultSheetName:  result,         // e.g. "Д пристроїв"
+        keyCellA1:        keyc.cellA1,    // e.g. "J284"
+        headerRow                        // e.g. 5
     };
 }
+
