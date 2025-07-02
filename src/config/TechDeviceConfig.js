@@ -27,37 +27,28 @@ function getAddTechDeviceConfig() {
         throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
     }
 
-    // 1) trigger
-    const trg      = _parseTrigger(args[0]);
-    // 2) resultSheet
-    const res      = args[1].replace(/^"+|"+$/g, '');
-    // 3) headerRow
-    const hdr      = Number(args[2]);
-    // 4) baseRow
-    const base     = Number(args[3]);
-    // 5) maxOffset
-    const maxO     = Number(args[4]);
-    // 6) startCol
-    const stCol    = Number(args[5]);
-    // 7) triggerCol
-    const trCol    = Number(args[6]);
-    // 8) keyOffset
-    const keyOf    = Number(args[7]);
-    // 9) blocks
-    const blocks   = parseBlockRanges(args[8].replace(/^"+|"+$/g, ''));
-    // 10) ignored headers
-    const ignored  = ss.getRangeByName(args[9]).getValues().flat();
+    const trg    = _parseTrigger(args[0]);          // { sheetName, cellA1 }
+    const res    = args[1].replace(/^"+|"+$/g,'');  // "Д пристроїв"
+    const headerRow = Number(args[2]);
+    const baseRow   = Number(args[3]);
+    const maxOffset = Number(args[4]);
+    const startCol  = Number(args[5]);
+    const triggerCol= Number(args[6]);
+    const keyOffset = Number(args[7]);
+    const blocks    = parseBlockRanges(args[8].replace(/^"+|"+$/g,''));
+    const ignored   = ss.getRangeByName(args[9]).getValues().flat();
 
     return {
+        calcSheetName:    trg.sheetName,   // <-- добавляем это
         triggerSheetName: trg.sheetName,
         triggerCellA1:    trg.cellA1,
         resultSheetName:  res,
-        headerRow:        hdr,
-        baseRow:          base,
-        maxOffset:        maxO,
-        startCol:         stCol,
-        triggerCol:       trCol,
-        keyOffset:        keyOf,
+        headerRow,
+        baseRow,
+        maxOffset,
+        startCol,
+        triggerCol,
+        keyOffset,
         readBlocks:       blocks,
         ignoredHeaders:   ignored
     };
