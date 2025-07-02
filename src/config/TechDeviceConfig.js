@@ -86,19 +86,36 @@ function getEditTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const fmla = ss.getRange('Config!A3').getFormula();
     if (!fmla.includes('CFG_EditTechDevice(')) throw new Error('В Config!A3 нет CFG_EditTechDevice');
-    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
-        .split(';').map(s=>s.trim());
-    if (args.length < 6) throw new Error(`Ожидал 6 аргументов, получил ${args.length}`);
+
+    const args = fmla
+        .slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+        .split(';').map(s => s.trim());
+    if (args.length < 6) throw new Error(`Ожидал 6 аргументов для редактирования, получил ${args.length}`);
+
+    // 1) триггер: 'Sheet'!D279
     const trg    = _parseTrigger(args[0]);
-    const result = args[1].replace(/^"+|"+$/g,'');
+    // 2) лист результата, например "Д пристроїв"
+    const res    = args[1].replace(/^"+|"+$/g,'');
+    // 3) диапазон строк как "279:283"
+    const keyRows = parseRowRange(args[2].replace(/^"+|"+$/g,''));
+    // 4) колонка-триггер (число)
+    const trCol  = Number(args[3]);
+    // 5) строка заголовков
+    const hdrRow = Number(args[4]);
+    // 6) именованный диапазон игнор-заголовков
+    const ignored= ss.getRangeByName(args[5]).getValues().flat();
+
     return {
+        // именно сюда смотрит сервис
+        calcSheetName:    trg.sheetName,
+        // эти — для проверок в контроллере
         triggerSheetName: trg.sheetName,
         triggerCellA1:    trg.cellA1,
-        resultSheetName:  result,
-        keyRows:          parseRowRange(args[2].replace(/^"+|"+$/g,'')),
-        triggerCol:       Number(args[3]),
-        headerRow:        Number(args[4]),
-        ignoredHeaders:   ss.getRangeByName(args[5]).getValues().flat()
+        resultSheetName:  res,
+        keyRows,
+        triggerCol:       trCol,
+        headerRow:        hdrRow,
+        ignoredHeaders:   ignored
     };
 }
 
