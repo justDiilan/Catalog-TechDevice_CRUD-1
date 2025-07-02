@@ -44,10 +44,24 @@ function deleteFromCrud_cat() {
     return;
   }
 
-  resultSheet.deleteRow(headerRow + 1 + rowIndexInResult);
+  try {
+    resultSheet.deleteRow(headerRow + 1 + rowIndexInResult);
 
-  // Очищаємо CRUD-рядок після видалення, окрім колонки A
-  crudSheet.getRange(crudRow, 2, 1, crudHeaders.length - 1).clearContent();
+    // Очищаємо CRUD-рядок після видалення, окрім колонки A
+    crudSheet.getRange(crudRow, 2, 1, crudHeaders.length - 1).clearContent();
 
-  ui.alert(`✅ Пристрій \"${idValue}\" видалено успішно.`);
+    ui.alert(`✅ Пристрій \"${idValue}\" видалено успішно.`);
+    CatalogLog(
+        OperationType.DELETE,
+        StatusType.SUCCESS,
+        `Deleted device with Артикул ${idValue}`
+        );
+  } catch (e) {
+    CatalogLog(
+        perationType.DELETE,
+        StatusType.ERROR,
+        `Error deleting Артикул ${idValue}: ${e.message}`
+        );
+    throw e;
+  }
 }

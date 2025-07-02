@@ -56,20 +56,35 @@ const UpdateTechDeviceService = {
 
             Logger.log(`🔍 Found match for key '${key}': CRUD row ${crudRow} → destination row ${destRow}`);
 
-            // 1. Очищення рядка у "базі" щоб переписати на свіжі дані
-            ClearUtil.clearRowContent(sourceSheet, destRow);
-            Logger.log(`Cleared destination row ${destRow}`);
+            selectedRows.forEach(rowNum => {
+                try {
+                    // 1. Очищення рядка у "базі" щоб переписати на свіжі дані
+                    ClearUtil.clearRowContent(sourceSheet, destRow);
+                    Logger.log(`Cleared destination row ${destRow}`);
 
-            // 2. Підготовка даних
-            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(calcSheet, crudRow, config.ignoredHeaders, config.headerRow);
+                    // 2. Підготовка даних
+                    const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(calcSheet, crudRow, config.ignoredHeaders, config.headerRow);
 
-            // 3. Запис
-            DataFetchUtil.updateCrudRowByPairs({
-                sheet: sourceSheet,
-                targetRow: destRow,
-                headerRowIndex: config.headerRow,
-                startCol: config.startCol,
-                orderedPairs
+                    // 3. Запис
+                    DataFetchUtil.updateCrudRowByPairs({
+                        sheet: sourceSheet,
+                        targetRow: destRow,
+                        headerRowIndex: config.headerRow,
+                        startCol: config.startCol,
+                        orderedPairs
+                    });
+                    TechDeviceLog(
+                        OperationType.UPDATE,
+                        StatusType.SUCCESS,
+                        `Update device on key: ${key}`
+                    );
+                } catch (e) {
+                    TechDeviceLog(
+                        OperationType.UPDATE,
+                        StatusType.ERROR,
+                        `Key ${key}: ${e.message}`
+                    );
+                }
             });
         });
     }

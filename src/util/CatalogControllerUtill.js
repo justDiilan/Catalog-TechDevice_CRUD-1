@@ -1,9 +1,3 @@
-function clearPreviousFormatting_cat(sheet, rowIndices) {
-  rowIndices.forEach(row => {
-    sheet.getRange(row, 10, 1, sheet.getLastColumn() - 9).setBackground(null);
-  });
-}
-
 function highlightValidationErrors_cat(sheet, invalidIndices) {
   const checkRow = sheet.getRange(6, 10, 1, sheet.getLastColumn() - 9).getValues()[0];
   checkRow.forEach((checked, colIdx) => {
@@ -53,13 +47,6 @@ function parseInputToIndices_cat(input, baseRow) {
   });
 
   return Array.from(indices).sort((a, b) => a - b);
-}
-
-
-function clearPreviousFormatting_cat(sheet, rows) {
-  rows.forEach(r =>
-    sheet.getRange(r, 6, 1, sheet.getLastColumn() - 5).setBackground(null)
-  );
 }
 
 /* --- тепер фарбуємо tech-стовпець + 2 наступних (DN, DO …) --- */
