@@ -57,6 +57,7 @@ const DeleteTechDeviceService = {
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
-        Logger.log("☑️ Чекбокс знято");
+        crudSheet.getRange(NAME_CELL).clearContent(); // 🆕 очищаємо клітинку J284
+        Logger.log("☑️ Чекбокс знято та назву очищено");
     }
 };
