@@ -6,8 +6,14 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
+        // Масив для сенсора та його деталей
+        const sensorDetailKeys = [
+            "Що вимірюємо", "Формула речовини, яку вимірюємо", "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
+        ];
+
         for (const [header, value] of orderedPairs) {
-            let foundIndex = -1;
+                let foundIndex = -1;
 
             // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
             for (let i = currentSearchIndex; i < headers.length; i++) {
@@ -17,25 +23,40 @@ const DataFetchUtil = {
                 }
             }
 
+            // Якщо не знайдено в залишкових значеннях, шукаємо з самого початку до вже знайденого індексу
             if (foundIndex === -1) {
-                // Якщо не знайдено в залишку, шукаємо з самого початку до вже знайденого заголовка
+                // Якщо не знайдено в залишку, шукаємо з самого початку до поточного індексу
                 for (let i = 0; i < currentSearchIndex; i++) {
-                    if (headers[i] === header) {
+                    if (headers[i].trim() === header.trim()) {
                         foundIndex = i;
                         break;
                     }
                 }
             }
 
-            if (foundIndex === -1) {
-                continue; // Пропускаємо цей заголовок і переходимо до наступного
-            }
+                if (foundIndex === -1) {
+                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
+                    continue;
+                }
 
             const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
 
-            // Оновлюємо currentSearchIndex лише після того, як знайдений заголовок
+            // Якщо сенсор, то додаткові значення записуються в наступні стовпці
+            if (sensorDetailKeys.includes(header)) {
+                let sensorDetailIndex = foundIndex + 1;
+                for (const sensorDetailKey of sensorDetailKeys) {
+                    const sensorDetailValue = orderedPairs.find(pair => pair[0] === sensorDetailKey)?.[1];
+                    if (sensorDetailValue) {
+                        const detailCol = startCol + sensorDetailIndex;
+                        sheet.getRange(targetRow, detailCol).setValue(sensorDetailValue);
+                        sensorDetailIndex++;
+                    }
+                }
+            }
+
+            // Оновлюємо currentSearchIndex після того, як знайдений заголовок
             currentSearchIndex = foundIndex + 1;
         }
     },
