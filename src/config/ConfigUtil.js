@@ -76,5 +76,3 @@ function _colLetterToNumber(letters) {
     return letters.toUpperCase().split('')
         .reduce((r, c) => r * 26 + (c.charCodeAt(0) - A + 1), 0);
 }
-
-/
