@@ -51,7 +51,6 @@ const DataFetchUtil = {
             }
         }
     }
-},
 
     /**
      * Retrieves filtered key-value pairs from {@link targetRow} by matching the headers from a given {@link headersRowNumber},
