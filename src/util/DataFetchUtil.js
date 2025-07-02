@@ -3,52 +3,41 @@ const DataFetchUtil = {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
-        Logger.log(`🔁 Starting updateCrudRowByPairs for row ${targetRow}`);
-        Logger.log(`📥 Headers in CRUD sheet (from col ${startCol}): [\n  ${headers.join(',\n  ')}\n]`);
-        Logger.log(`📦 Ordered pairs to write: ${orderedPairs.length}`);
-
-        const preview = orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join('\n');
-        Logger.log(`📄 Key-Value Pairs:\n${preview}`);
-
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
         for (const [header, value] of orderedPairs) {
-                let foundIndex = -1;
+            let foundIndex = -1;
 
-                // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
-                for (let i = currentSearchIndex; i < headers.length; i++) {
+            // Спочатку шукаємо заголовок в залишкових значеннях після currentSearchIndex
+            for (let i = currentSearchIndex; i < headers.length; i++) {
+                if (headers[i] === header) {
+                    foundIndex = i;
+                    break;
+                }
+            }
+
+            if (foundIndex === -1) {
+                // Якщо не знайдено в залишку, шукаємо з самого початку до вже знайденого заголовка
+                for (let i = 0; i < currentSearchIndex; i++) {
                     if (headers[i] === header) {
                         foundIndex = i;
                         break;
                     }
                 }
+            }
 
-                if (foundIndex === -1) {
-                    Logger.log(`❌ Header '${header}' not found after index ${currentSearchIndex} — searching from the start to the previous match.`);
-                    // Якщо не знайдено в залишку, шукаємо з самого початку до вже знайденого заголовка
-                    for (let i = 0; i < currentSearchIndex; i++) {
-                        if (headers[i] === header) {
-                            foundIndex = i;
-                            break;
-                        }
-                    }
-                }
+            if (foundIndex === -1) {
+                continue; // Пропускаємо цей заголовок і переходимо до наступного
+            }
 
-                if (foundIndex === -1) {
-                    Logger.log(`❌ Header '${header}' still not found — skipping.`);
-                    continue;
-                }
+            const col = startCol + foundIndex;
+            sheet.getRange(targetRow, col).setValue(value);
+            writtenCount++;
 
-                const col = startCol + foundIndex;
-                sheet.getRange(targetRow, col).setValue(value);
-                writtenCount++;
-
-                currentSearchIndex = foundIndex + 1; // Переходимо далі по CRUD
+            // Оновлюємо currentSearchIndex лише після того, як знайдений заголовок
+            currentSearchIndex = foundIndex + 1;
         }
-
-
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
