@@ -4,7 +4,6 @@ const DeleteTechDeviceService = {
         const NAME_CELL = "J284";
         const CRUD_SHEET = "CRUD Д пристроїв";
         const RESULT_SHEET = "Д пристроїв";
-        const RESULT_COL_LETTER = "E";
 
         const ss = SpreadsheetApp.getActiveSpreadsheet();
         const ui = SpreadsheetApp.getUi();
@@ -15,13 +14,13 @@ const DeleteTechDeviceService = {
         Logger.log("🟢 Функція видалення стартувала");
 
         if (!crudSheet || !resultSheet) {
-            Logger.log("❌ Один із аркушів не знайдено");
+            Logger.log("❌ Один з аркушів не знайдено");
             return;
         }
 
-        const nameToDeleteRaw = crudSheet.getRange(NAME_CELL).getValue().toString();
-        const nameToDelete = nameToDeleteRaw.trim().replace(/\s+/g, ' ').toLowerCase();
-        Logger.log(`🔍 Назва для видалення (очищена): "${nameToDelete}"`);
+        const rawName = crudSheet.getRange(NAME_CELL).getValue();
+        const nameToDelete = rawName.toString().trim().replace(/\s+/g, ' ');
+        Logger.log("🔍 Назва для видалення: \"" + nameToDelete + "\"");
 
         if (!nameToDelete) {
             ui.alert("⚠️ Не вказано назву пристрою у клітинці J284.");
@@ -29,33 +28,36 @@ const DeleteTechDeviceService = {
             return;
         }
 
-        const lastRow = resultSheet.getLastRow();
-        const nameRange = resultSheet.getRange(`${RESULT_COL_LETTER}1:${RESULT_COL_LETTER}${lastRow}`);
-        const nameValues = nameRange.getValues();
+        const dataRange = resultSheet.getDataRange();
+        const data = dataRange.getValues();
+        let deleted = false;
 
-        let found = false;
-
-        for (let i = 0; i < nameValues.length; i++) {
-            const currentNameRaw = nameValues[i][0].toString();
-            const currentName = currentNameRaw.trim().replace(/\s+/g, ' ').toLowerCase();
-            Logger.log(`🔎 Порівняння R${i + 1}: "${currentName}" === "${nameToDelete}"`);
-
-            if (currentName === nameToDelete) {
+        for (let i = 0; i < data.length; i++) {
+            const row = data[i].map(function(cell) {
+                return cell.toString().trim().replace(/\s+/g, ' ');
+            });
+            if (row.some(function(cell) { return cell === nameToDelete; })) {
                 resultSheet.deleteRow(i + 1);
-                found = true;
-                Logger.log(`✅ Видалено рядок ${i + 1}`);
+                Logger.log("✅ Видалено рядок №" + (i + 1));
+                ui.alert("✅ Рядок з \"" + nameToDelete + "\" видалено.");
+                deleted = true;
                 break;
             }
         }
 
-        if (!found) {
-            Logger.log("⚠️ Не знайдено рядок для видалення.");
-            ui.alert(`⚠️ Пристрій "${nameToDeleteRaw}" не знайдено у таблиці 'Д пристоїв'.`);
-        } else {
-            ui.alert(`✅ Пристрій "${nameToDeleteRaw}" успішно видалено.`);
+        if (!deleted) {
+            var msg =
+                "⚠️ Пристрій \"" + nameToDelete + "\" не знайдено.\n\n" +
+                "Можливі причини:\n" +
+                "– Назва складається з кількох рядків (Alt+Enter).\n" +
+                "– Назва містить зайві пробіли або символи.\n" +
+                "– Назва не повністю збігається.";
+            ui.alert(msg);
+            Logger.log("⚠️ Нічого не знайдено для видалення.");
         }
 
         crudSheet.getRange(TRIGGER_CELL).uncheck();
-        Logger.log("☑️ Чекбокс знято");
+        crudSheet.getRange(NAME_CELL).clearContent(); // 🆕 очищаємо клітинку J284
+        Logger.log("☑️ Чекбокс знято та назву очищено");
     }
 };
