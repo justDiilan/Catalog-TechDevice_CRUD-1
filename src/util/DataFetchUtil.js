@@ -36,19 +36,17 @@ const DataFetchUtil = {
 
             // Якщо заголовок не знайдений, пропускаємо
             if (foundIndex === -1) {
-                continue; // Пропускаємо цей заголовок і переходимо до наступного
+                continue;
             }
 
-            // Якщо це сенсор, то записуємо додаткові значення для сенсора
             const col = startCol + foundIndex;
             sheet.getRange(targetRow, col).setValue(value);
             writtenCount++;
 
             // Якщо сенсор, то додаткові значення записуються в наступні стовпці
             if (sensorDetailKeys.includes(header)) {
-                let sensorDetailIndex = foundIndex + 1; // Додаємо +1 для наступної колонки
+                let sensorDetailIndex = foundIndex + 1;
                 for (const sensorDetailKey of sensorDetailKeys) {
-                    // Знаходимо значення для кожного сенсора
                     const sensorDetailValue = orderedPairs.find(pair => pair[0] === sensorDetailKey)?.[1];
                     if (sensorDetailValue) {
                         const detailCol = startCol + sensorDetailIndex;
@@ -59,10 +57,8 @@ const DataFetchUtil = {
             }
 
             // Оновлюємо currentSearchIndex після того, як знайдений заголовок
-            currentSearchIndex = foundIndex + 1; // Переходимо до наступного індексу для наступного пошуку
+            currentSearchIndex = foundIndex + 1;
         }
-
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
