@@ -1,137 +1,108 @@
 /**
- * Утилиты (из ConfigUtil.js):
- *   parseRowRange(txt) → [start..end]
- *   parseBlockRanges(txt) → [[startCol,endCol],…]
+ * Утилиты (импортируйте из ConfigUtil.js или объявите здесь):
+ *   function parseRowRange(txt) { … }
+ *   function parseBlockRanges(txt) { … }
  */
 
+function _parseTrigger(triggerArg) {
+    // triggerArg вида "'Sheet Name'!D274" или "Sheet Name!D274"
+    const [sh, a1] = triggerArg.split('!').map(s => s.replace(/^['"]+|['"]+$/g, '').trim());
+    return { sheetName: sh, cellA1: a1 };
+}
+
 /**
- * CFG_AddTechDevice → config object
+ * CFG_AddTechDevice(trigger; resultSheet; baseRow; maxOffset; startCol;
+ *                   triggerCol; keyOffset; blockRanges; ignoredRangeName)
  */
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange('Config!A1');
-    const fmla = cell.getFormula();
-    if (!fmla) throw new Error('В Config!A1 нет CFG_AddTechDevice');
-    const re = /CFG_AddTechDevice\(\s*'[^']+'!([A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*"([^"]+)"\s*;\s*([A-Za-z0-9_]+)\s*\)/i;
-    const m  = fmla.match(re);
-    if (!m) throw new Error('Не удалось разобрать CFG_AddTechDevice');
+    const fmla = ss.getRange('Config!A1').getFormula();
+    if (!fmla.includes('CFG_AddTechDevice(')) throw new Error('В Config!A1 нет CFG_AddTechDevice');
+    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+        .split(';').map(s=>s.trim());
+    if (args.length < 9) throw new Error(`Ожидал 9 аргументов, получил ${args.length}`);
+    const trg    = _parseTrigger(args[0]);
+    const result = args[1].replace(/^"+|"+$/g,'');
     return {
-        triggerCellA1:   m[1],
-        resultSheetName: m[2],
-        baseRow:         Number(m[3]),
-        maxOffset:       Number(m[4]),
-        startCol:        Number(m[5]),
-        triggerCol:      Number(m[6]),
-        keyOffset:       Number(m[7]),
-        readBlocks:      parseBlockRanges(m[8]),
-        ignoredHeaders:  ss.getRangeByName(m[9]).getValues().flat()
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1,
+        resultSheetName:  result,
+        baseRow:          Number(args[2]),
+        maxOffset:        Number(args[3]),
+        startCol:         Number(args[4]),
+        triggerCol:       Number(args[5]),
+        keyOffset:        Number(args[6]),
+        readBlocks:       parseBlockRanges(args[7].replace(/^"+|"+$/g,'')),
+        ignoredHeaders:   ss.getRangeByName(args[8]).getValues().flat()
     };
 }
 
 /**
- * CFG_UpdateKeyTechDevice → config object
+ * CFG_UpdateKeyTechDevice(triggerRange; sourceSheet; rowsRange; triggerCol;
+ *                         sourceKeyCol; headerRow; ignoredRangeName)
  */
 function getUpdateKeyTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange('Config!A2');
-    const fmla = cell.getFormula();
-    if (!fmla || !fmla.includes('CFG_UpdateKeyTechDevice(')) {
-        throw new Error('В Config!A2 нет CFG_UpdateKeyTechDevice');
-    }
-
-    // Извлекаем всё, что между скобок:
-    const argsText = fmla
-        .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'));
-
-    // Разбиваем по точке-запятой
-    const parts = argsText.split(';').map(s => s.trim());
-    if (parts.length < 7) {
-        throw new Error(`Ожидал 7 аргументов, нашёл ${parts.length}: ${parts}`);
-    }
-
-    // Очищаем кавычки вокруг первых трёх аргументов:
-    const keyRangeA1      = parts[0].replace(/^'+|'+$/g, '');
-    const sourceSheetName = parts[1].replace(/^"+|"+$/g, '');
-    const keyRowsRange    = parts[2].replace(/^"+|"+$/g, '');
-
-    const triggerCol      = Number(parts[3]);
-    const sourceKeyCol    = Number(parts[4]);
-    const headerRow       = Number(parts[5]);
-
-    // Последний: именованный диапазон (без кавычек)
-    const namedRange      = parts[6].replace(/^'+|'+$|^"+|"+$/g, '');
-    const ignoredHeaders  = ss.getRangeByName(namedRange)
-        .getValues()
-        .flat();
-
+    const fmla = ss.getRange('Config!A2').getFormula();
+    if (!fmla.includes('CFG_UpdateKeyTechDevice(')) throw new Error('В Config!A2 нет CFG_UpdateKeyTechDevice');
+    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+        .split(';').map(s=>s.trim());
+    if (args.length < 7) throw new Error(`Ожидал 7 аргументов, получил ${args.length}`);
+    const trgRange = _parseTrigger(args[0]); // sheet!J279:J283
     return {
-        keyRangeA1,
-        sourceSheetName,
-        keyRows: parseRowRange(keyRowsRange),
-        triggerCol,
-        sourceKeyCol,
-        headerRow,
-        ignoredHeaders
+        triggerSheetName: trgRange.sheetName,
+        keyRangeA1:       trgRange.cellA1,
+        sourceSheetName:  args[1].replace(/^"+|"+$/g,''),
+        keyRows:          parseRowRange(args[2].replace(/^"+|"+$/g,'')),
+        triggerCol:       Number(args[3]),
+        sourceKeyCol:     Number(args[4]),
+        headerRow:        Number(args[5]),
+        ignoredHeaders:   ss.getRangeByName(args[6]).getValues().flat()
     };
 }
 
 /**
- * CFG_EditTechDevice → config object
+ * CFG_EditTechDevice(trigger; resultSheet; rowsRange; triggerCol;
+ *                    headerRow; ignoredRangeName)
  */
 function getEditTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange('Config!A3');
-    const fmla = cell.getFormula();
-    if (!fmla) throw new Error('В Config!A3 нет CFG_EditTechDevice');
-    const re = /CFG_EditTechDevice\(\s*'[^']+'!([A-Za-z]+\d+)\s*;\s*"([^"]+)"\s*;\s*"([^"]+)"\s*;\s*([0-9]+)\s*;\s*([0-9]+)\s*;\s*([A-Za-z0-9_]+)\s*\)/i;
-    const m  = fmla.match(re);
-    if (!m) throw new Error('Не удалось разобрать CFG_EditTechDevice');
+    const fmla = ss.getRange('Config!A3').getFormula();
+    if (!fmla.includes('CFG_EditTechDevice(')) throw new Error('В Config!A3 нет CFG_EditTechDevice');
+    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+        .split(';').map(s=>s.trim());
+    if (args.length < 6) throw new Error(`Ожидал 6 аргументов, получил ${args.length}`);
+    const trg    = _parseTrigger(args[0]);
+    const result = args[1].replace(/^"+|"+$/g,'');
     return {
-        triggerCellA1:   m[1],
-        resultSheetName: m[2],
-        keyRows:         parseRowRange(m[3]),
-        triggerCol:      Number(m[4]),
-        headerRow:       Number(m[5]),
-        ignoredHeaders:  ss.getRangeByName(m[6]).getValues().flat()
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1,
+        resultSheetName:  result,
+        keyRows:          parseRowRange(args[2].replace(/^"+|"+$/g,'')),
+        triggerCol:       Number(args[3]),
+        headerRow:        Number(args[4]),
+        ignoredHeaders:   ss.getRangeByName(args[5]).getValues().flat()
     };
 }
 
 /**
- * CFG_DeleteTechDevice → config object
+ * CFG_DeleteTechDevice(trigger; resultSheet; keyCell; headerRow)
  */
 function getDeleteTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange('Config!A4');
-    const fmla = cell.getFormula();
-    if (!fmla || !fmla.includes('CFG_DeleteTechDevice(')) {
-        throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
-    }
-
-    // Всё, что между скобками
-    const argsText = fmla
-        .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'));
-
-    const parts = argsText.split(';').map(s => s.trim());
-    // Ожидаем 4 аргумента
-    if (parts.length < 4) {
-        throw new Error(`Ожидал 4 аргумента, нашёл ${parts.length}: ${parts}`);
-    }
-
-    // 1) triggerCell — убираем кавычки вокруг (в том числе одинарные)
-    const triggerCellA1 = parts[0].replace(/^'+|'+$/g, '');
-    // 2) resultSheetName — в двойных кавычках
-    const resultSheetName = parts[1].replace(/^"+|"+$/g, '');
-    // 3) keyCellA1 — может быть указан как 'Sheet'!A1 или просто A1
-    const keyCellA1 = parts[2]
-        .replace(/^'+|'+$/g, '')
-        .replace(/^"+|"+$/g, '');
-    // 4) headerRow — число
-    const headerRow = Number(parts[3]);
-
+    const fmla = ss.getRange('Config!A4').getFormula();
+    if (!fmla.includes('CFG_DeleteTechDevice(')) throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
+    const args = fmla.slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
+        .split(';').map(s=>s.trim());
+    if (args.length < 4) throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
+    const trg    = _parseTrigger(args[0]);
+    const result = args[1].replace(/^"+|"+$/g,'');
+    const keyc   = _parseTrigger(args[2]);  // 'CRUD Д пристроїв'!J284
     return {
-        triggerCellA1,
-        resultSheetName,
-        keyCellA1,
-        headerRow
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1,
+        resultSheetName:  result,
+        keyCellA1:        keyc.cellA1,
+        headerRow:        Number(args[3])
     };
 }

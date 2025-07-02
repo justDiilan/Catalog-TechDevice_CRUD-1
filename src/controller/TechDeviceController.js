@@ -6,10 +6,12 @@
 function onEdit_AddTechDeviceBtn(e) {
     const cfg = getAddTechDeviceConfig();
     const sh  = e.range.getSheet();
+    const a1  = e.range.getA1Notation();
 
-    // Проверка: правильный лист + ячейка + чек-бокс
+    // Проверка: лист, ячейка и чек
     if (
-        sh.getName() + '!' + e.range.getA1Notation() !== cfg.triggerCellA1 ||
+        sh.getName()   !== cfg.triggerSheetName ||
+        a1             !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
@@ -23,17 +25,17 @@ function onEdit_AddTechDeviceBtn(e) {
         return;
     }
 
-    const input = ui.prompt(
+    const prompt = ui.prompt(
         'Які рядки додати?',
         `Введіть в діапазон ${cfg.baseRow}:${cfg.baseRow + cfg.maxOffset - 1}`,
         ui.ButtonSet.OK_CANCEL
     );
-    if (input.getSelectedButton() !== ui.Button.OK) {
+    if (prompt.getSelectedButton() !== ui.Button.OK) {
         e.range.uncheck();
         return;
     }
 
-    const rows = parseRowRangeInput(input.getResponseText(), cfg.baseRow, cfg.maxOffset);
+    const rows = parseRowRangeInput(prompt.getResponseText(), cfg.baseRow, cfg.maxOffset);
     if (!rows.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
@@ -50,21 +52,20 @@ function onEdit_AddTechDeviceBtn(e) {
     }
 }
 
-// ===== UPDATE KEY (fetch by key) =====
+// ===== FETCH BY KEY =====
 function onEdit_UpdateKeyZoneTechDevice(e) {
     const cfg = getUpdateKeyTechDeviceConfig();
     const sh  = e.range.getSheet();
     const r   = e.range.getRow();
     const c   = e.range.getColumn();
 
-    // Проверка листа, row ∈ keyRows, column
     if (
-        sh.getName()          !== cfg.keyRangeA1.split('!')[0] ||
-        !cfg.keyRows.includes(r) ||
-        c !== cfg.triggerCol
+        sh.getName() !== cfg.triggerSheetName ||
+        !cfg.keyRows.includes(r)        ||
+        c            !== cfg.triggerCol
     ) return;
 
-    const val = (e.value || '').toString().trim();
+    const val = (e.value||'').toString().trim();
     if (!val) return;
 
     try {
@@ -80,14 +81,15 @@ function onEdit_UpdateKeyZoneTechDevice(e) {
     }
 }
 
-// ===== UPDATE BTN (apply edits) =====
+// ===== UPDATE BTN =====
 function onEdit_UpdateTechDeviceBtn(e) {
     const cfg = getEditTechDeviceConfig();
     const sh  = e.range.getSheet();
+    const a1  = e.range.getA1Notation();
 
-    // Проверка: правильная ячейка-триггер, и чек
     if (
-        sh.getName() + '!' + e.range.getA1Notation() !== cfg.triggerCellA1 ||
+        sh.getName()   !== cfg.triggerSheetName ||
+        a1             !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
@@ -101,17 +103,17 @@ function onEdit_UpdateTechDeviceBtn(e) {
         return;
     }
 
-    const input = ui.prompt(
+    const prompt = ui.prompt(
         'Які рядки оновити?',
         `Введіть в діапазон ${cfg.keyRows.join(', ')}`,
         ui.ButtonSet.OK_CANCEL
     );
-    if (input.getSelectedButton() !== ui.Button.OK) {
+    if (prompt.getSelectedButton() !== ui.Button.OK) {
         e.range.uncheck();
         return;
     }
 
-    const rows = parseRowRangeInput(input.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
+    const rows = parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
     if (!rows.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
@@ -127,28 +129,42 @@ function onEdit_UpdateTechDeviceBtn(e) {
         e.range.uncheck();
     }
 }
-function onEdit_deleteTechDevice(e) {
-    const sheet = e.range.getSheet();
-    const cell = e.range;
 
-    const config = {
-        TRIGGER_CELL: "D284",
-        NAME_CELL: "J284",
-        CRUD_SHEET: "CRUD Д пристроїв",
-        RESULT_SHEET: "Д пристроїв"
-    };
+// ===== DELETE =====
+function onEdit_deleteTechDevice(e) {
+    const cfg   = getDeleteTechDeviceConfig();
+    const sh    = e.range.getSheet();
+    const a1    = e.range.getA1Notation();
+    const ui    = SpreadsheetApp.getUi();
 
     if (
-        sheet.getName() !== config.CRUD_SHEET ||
-        cell.getA1Notation() !== config.TRIGGER_CELL ||
-        !cell.isChecked()
-    ) {
-        Logger.log("🎯 Неправильна клітинка або лист, виходимо.");
+        sh.getName() !== cfg.triggerSheetName ||
+        a1           !== cfg.triggerCellA1 ||
+        !e.range.isChecked()
+    ) return;
+
+    if (ui.alert(
+        'Видалити пристрій?',
+        `Ви дійсно хочете видалити пристрій з '${cfg.resultSheetName}'?`,
+        ui.ButtonSet.YES_NO
+    ) !== ui.Button.YES) {
+        e.range.uncheck();
         return;
     }
 
-    Logger.log("🟥 Чекбокс активований, запускаємо DeleteTechDeviceService...");
-    DeleteTechDeviceService.deleteDeviceFromResultSheet(config); // передаємо конфіг
+    try {
+        DeleteTechDeviceService.deleteDeviceFromResultSheet({
+            crudSheetName:  cfg.triggerSheetName,
+            resultSheetName: cfg.resultSheetName,
+            keyCellA1:      cfg.keyCellA1,
+            headerRow:      cfg.headerRow
+        });
+        ui.alert('✅ Пристрій видалено.');
+    } catch (err) {
+        ui.alert(`❌ Помилка: ${err.message}`);
+    } finally {
+        e.range.uncheck();
+    }
 }
 
 
