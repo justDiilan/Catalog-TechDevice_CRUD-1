@@ -11,33 +11,41 @@ const DataFetchUtil = {
         const headerOccurrences = {};
 
         for (const [key, value] of orderedPairs) {
-             let foundIndex = -1;
+            let foundIndex = -1;
 
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                 const { header, index } = headerIndexes[i];
+                const { header, index } = headerIndexes[i];
 
                 if (header === key.trim()) {
                     if (!headerOccurrences[header]) {
-                         headerOccurrences[header] = 0;
+                        headerOccurrences[header] = 0;
                     }
 
-                    if (headerOccurrences[header] === 0) {
-                         sheet.getRange(targetRow, startCol + index).setValue(value);
-                         writtenCount++;
+                    // Оновлений блок для обробки полів як "Що вимірюємо"
+                    if (['Що вимірюємо', 'Формула речовин, яку вимірюємо', 'спрощена назва',
+                        'Міжнаролдне позначення одиниці виміру', 'Міжнародна назва одиниці виміру українською'].includes(header)) {
 
-                         headerOccurrences[header]++;
-
-                         currentSearchIndex = i + 1;
-                         break;
+                        // Якщо заголовок співпадає, записуємо значення для цих полів
+                        sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                        writtenCount++;
                     } else {
-                         sheet.getRange(targetRow, startCol + index).setValue(value);
-                         writtenCount++;
-                         headerOccurrences[header]++;
-                         currentSearchIndex = i + 1;
-                         break;
+                        // Для інших полів продовжуємо попередню логіку
+                        if (headerOccurrences[header] === 0) {
+                            sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                            writtenCount++;
+                            headerOccurrences[header]++;
+                            currentSearchIndex = i + 1;
+                            break;
+                        } else {
+                            sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                            writtenCount++;
+                            headerOccurrences[header]++;
+                            currentSearchIndex = i + 1;
+                            break;
+                        }
                     }
-                 }
-             }
+                }
+            }
         }
     },
 
