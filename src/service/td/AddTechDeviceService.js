@@ -62,7 +62,7 @@ const AddTechDeviceService = {
       );
       return;
     } else {
-      const startCol = columnLetterToNumber('O');
+      const startCol = SpreadsheetUtil.columnLetterToNumber('O');
       Logger.log(`Column 'O' number is: ${startCol}`);
       ClearUtil.clearPreviousFormatting(calcSheet, selectedRows, startCol);
     }
