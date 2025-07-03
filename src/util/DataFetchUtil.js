@@ -8,47 +8,20 @@ const DataFetchUtil = {
         let writtenCount = 0;
         let currentSearchIndex = 0;
 
-        const headerOccurrences = {};
-
-        // Проходимо по orderedPairs (ключ-значення)
         for (const [key, value] of orderedPairs) {
-            let foundIndex = -1;
+             let foundIndex = -1;
 
-            // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                const { header, index } = headerIndexes[i];
+                 const { header, index } = headerIndexes[i];
 
-                // Перевірка на повторювані заголовки та їх обробка
                 if (header === key.trim()) {
-                    // Якщо це перше входження для цього заголовка, записуємо його
-                    if (!headerOccurrences[header]) {
-                        headerOccurrences[header] = 0;
-                    }
-
-                    // Перевірка, чи можна записати значення в цей стовпець
-                    if (headerOccurrences[header] === 0) {
-                        sheet.getRange(targetRow, startCol + index).setValue(value);
-                        writtenCount++;
-
-                        // Збільшуємо лічильник для цього заголовка
-                        headerOccurrences[header]++;
-
-                        // Переходимо до наступного індексу після обробленого заголовка
-                        currentSearchIndex = i + 1;
-                        break;
-                    } else {
-                        // Якщо це наступне входження цього ж заголовка
-                        sheet.getRange(targetRow, startCol + index).setValue(value);
-                        writtenCount++;
-                        headerOccurrences[header]++;
-                        currentSearchIndex = i + 1;
-                        break;
-                    }
-                }
-            }
+                    sheet.getRange(targetRow, startCol + index).setValue(value);
+                    writtenCount++;
+                    currentSearchIndex = i + 1;
+                    break;
+                 }
+             }
         }
-
-        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
