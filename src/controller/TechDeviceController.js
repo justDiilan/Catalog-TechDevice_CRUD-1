@@ -35,7 +35,7 @@ function onEdit_AddTechDeviceBtn(e) {
         return;
     }
 
-    const rows = parseRowRangeInput(prompt.getResponseText(), cfg.baseRow, cfg.maxOffset);
+    const rows = InputParser.parseRowRangeInput(prompt.getResponseText(), cfg.baseRow, cfg.maxOffset);
     if (!rows.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
@@ -118,7 +118,7 @@ function onEdit_UpdateTechDeviceBtn(e) {
     }
 
     // Преобразуем ввод в массив абсолютных rowIndex
-    let raw = parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
+    let raw = InputParser.parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
     // Если пользователь ввёл абсолютные номера
     let rows = raw.every(r => r >= cfg.keyRows[0] && r <= cfg.keyRows[cfg.keyRows.length - 1])
         ? raw
@@ -240,7 +240,7 @@ function onEdit_TESTAddTechDeviceBtn(e) {
     }
 
     const input = prompt.getResponseText();
-    const selectedRows = parseRowRangeInput(input, config.baseRow, config.maxOffset);
+    const selectedRows = InputParser.parseRowRangeInput(input, config.baseRow, config.maxOffset);
     if (!selectedRows.length) {
         Logger.log("❌ Invalid row selection.");
         ui.alert("Усі введені номери поза дозволеним діапазоном (1–5).");
