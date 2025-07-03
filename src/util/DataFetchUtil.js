@@ -9,40 +9,44 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
 
         let sensorStarted = false;
-        let processedKeys = new Set();
+        const headerOccurrences = {}
 
         for (const [key, value] of orderedPairs) {
             let foundIndex = -1;
 
             if (sensorStarted) {
-                for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                    const { header, index } = headerIndexes[i];
+                for (let i = currentSearchIndex; i < headers.length; i++) {
+                    const header = headers[i].trim();
 
-                    if (!processedKeys.has(header)) {
-                        sheet.getRange(targetRow, startCol + index).setValue(value);
-                        writtenCount++;
-                        processedKeys.add(header);
-                        currentSearchIndex = i + 1;
-                        break;
+                    if (!headerOccurrences[header]) {
+                        headerOccurrences[header] = 0;
+                    }
+
+                    const matchingPairs = orderedPairs.filter(pair => pair[0].trim() === header);
+
+                    if (matchingPairs.length > 0) {
+                        const value = matchingPairs[headerOccurrences[header]]?.[1];
+
+                        if (value) {
+                            const col = startCol + i;
+                            sheet.getRange(targetRow, col).setValue(value);
+                            writtenCount++;
+
+                            headerOccurrences[header]++;
+                        }
                     }
                 }
             } else {
                 for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
                     const { header, index } = headerIndexes[i];
 
-                    if (header === key.trim() && !processedKeys.has(header)) {
+                    if (header === key.trim()) {
                         sheet.getRange(targetRow, startCol + index).setValue(value);
                         writtenCount++;
-                        processedKeys.add(header);
                         currentSearchIndex = i + 1;
-
-                        if (key.trim() === "Сенсор (тип) 1") {
-                            sensorStarted = true;
-                        }
-
                         break;
-                    }
-                }
+                     }
+                 }
             }
         }
     },
