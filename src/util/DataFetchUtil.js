@@ -13,13 +13,7 @@ const DataFetchUtil = {
                 headerOccurrences[header] = 0;
             }
 
-            const foundPair = orderedPairs.find((pair, index) => {
-                if (pair[0].trim() === header && headerOccurrences[header] === index) {
-                    headerOccurrences[header]++;
-                    return true;
-                }
-                return false;
-            });
+            const foundPair = orderedPairs.find(pair => pair[0].trim() === header);
 
             if (foundPair) {
                 const value = foundPair[1];
