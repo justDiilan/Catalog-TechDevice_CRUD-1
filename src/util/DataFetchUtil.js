@@ -16,7 +16,7 @@ const DataFetchUtil = {
 
             // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                const { header, index } = headerIndexes[i];
+                const { header, index } = headerIndexes[i-1];
 
                 // Перевіряємо чи це повторюваний заголовок
                 if (header === key.trim()) {
