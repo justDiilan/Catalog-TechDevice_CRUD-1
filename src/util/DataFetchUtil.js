@@ -14,28 +14,35 @@ const DataFetchUtil = {
         for (const [key, value] of orderedPairs) {
             let foundIndex = -1;
 
-            // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
+            // Шукаємо всі повтори заголовка у таблиці
+            let matchingIndexes = [];
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
                 const { header, index } = headerIndexes[i];
-
-                // Перевіряємо чи це повторюваний заголовок
                 if (header === key.trim()) {
-                    // Якщо це перше входження для цього заголовка, записуємо його
-                    if (!headerOccurrences[header]) {
-                        headerOccurrences[header] = 0;
+                    matchingIndexes.push(index);
+                }
+            }
+
+            // Якщо знайшли повторювані заголовки
+            if (matchingIndexes.length > 0) {
+                for (const index of matchingIndexes) {
+                    // Якщо для цього заголовка вже було записано значення
+                    if (!headerOccurrences[key]) {
+                        headerOccurrences[key] = 0;
                     }
 
-                    // Перевірка, чи можна записати значення в цей стовпець
-                    if (headerOccurrences[header] === 0) {
+                    // Якщо це перше значення для цього заголовка, записуємо його
+                    if (headerOccurrences[key] < matchingIndexes.length) {
                         sheet.getRange(targetRow, startCol + index).setValue(value);
                         writtenCount++;
 
                         // Збільшуємо лічильник для цього заголовка
-                        headerOccurrences[header]++;
-                        currentSearchIndex = i + 1; // Переходимо до наступного індексу після обробленого заголовка
-                        break;
+                        headerOccurrences[key]++;
                     }
                 }
+
+                // Оновлюємо currentSearchIndex після запису всіх значень
+                currentSearchIndex = matchingIndexes[matchingIndexes.length - 1] + 1;
             }
         }
     },
