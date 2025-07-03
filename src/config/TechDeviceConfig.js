@@ -4,10 +4,11 @@
  *   function parseBlockRanges(txt) { … }
  */
 
-function _parseTrigger(triggerArg) {
-    // triggerArg вида "'Sheet Name'!D274" или "Sheet Name!D274"
-    const [sh, a1] = triggerArg.split('!').map(s => s.replace(/^['"]+|['"]+$/g, '').trim());
-    return { sheetName: sh, cellA1: a1 };
+function _parseTrigger(arg) {
+    const [shPart, cellPart] = arg.split('!');
+    const sheetName = shPart.replace(/^['"]+|['"]+$/g,'').trim();
+    const cellA1    = cellPart.replace(/^['"]+|['"]+$/g,'').trim();
+    return { sheetName, cellA1 };
 }
 
 /**
@@ -143,25 +144,30 @@ function getDeleteTechDeviceConfig() {
     if (!fmla.includes('CFG_DeleteTechDevice(')) {
         throw new Error('В Config!A4 нет CFG_DeleteTechDevice');
     }
+
     const args = fmla
         .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'))
         .split(';')
         .map(s => s.trim());
+
     if (args.length < 4) {
         throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
     }
 
-    const trg    = _parseTrigger(args[0]);       // { sheetName, cellA1 }
-    const result = args[1].replace(/^"+|"+$/g,''); // убираем кавычки
-    const keyc   = _parseTrigger(args[2]);
+    // 1) Разбираем аргумент 1
+    const trg = _parseTrigger(args[0]);  // { sheetName, cellA1 }
+    // 2) Имя листа-результата
+    const resultSheetName = args[1].replace(/^"+|"+$/g,'');
+    // 3) Разбираем ячейку-ключ
+    const keyCell = _parseTrigger(args[2]);
+    // 4) Номер строки заголовков
     const headerRow = Number(args[3]);
 
     return {
-        triggerSheetName: trg.sheetName,  // e.g. "CRUD Д пристроїв"
-        triggerCellA1:    trg.cellA1,     // e.g. "D284"
-        resultSheetName:  result,         // e.g. "Д пристроїв"
-        keyCellA1:        keyc.cellA1,    // e.g. "J284"
-        headerRow                        // e.g. 5
+        triggerSheetName: trg.sheetName,       // ← вот это раньше было undefined
+        triggerCellA1:    trg.cellA1,
+        resultSheetName,
+        keyCellA1:        keyCell.cellA1,
+        headerRow
     };
 }
-
