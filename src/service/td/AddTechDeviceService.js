@@ -2,7 +2,17 @@ const AddTechDeviceService = {
   /**
    * Adds rows from CRUD into result sheet, skipping duplicates by key.
    * @param {number[]} selectedRows
-   * @param {object} config
+   * @param {{
+   *   baseRow: number,
+   *   headerRow: number,
+   *   startCol: number,
+   *   maxOffset: number,
+   *   calcSheetName: string,
+   *   resultSheetName: string,
+   *   ignoredHeaders: string[],
+   *   editCol: number,         // K in CRUD (where key lives)
+   *   sourceKeyCol: number     // E in Д пристроїв (where keys are stored)
+   * }} config
    * @returns {{added: string[], skipped: string[]}}
    */
   addTechDevices(selectedRows, config) {
@@ -42,31 +52,18 @@ const AddTechDeviceService = {
       return validationValues[rel] === false;
     });
 
-    // ✅ Додаткова перевірка: всі чекбокси у колонках з "заповнити" мають бути true або false
-    const checkboxColIndices = calcHeaders
-      .map((h, i) => h.toLowerCase().includes("заповнити") ? i : -1)
-      .filter(i => i >= 0);
-
-    const missingCheckboxes = selectedRows.filter(row =>
-      !ValidationUtil.areCheckboxesValid(calcSheet, row, checkboxColIndices)
-    );
-
-    ValidationUtil.highlightInvalidCheckboxesForRows(calcSheet, missingCheckboxes, checkboxColIndices);
-
-    if (invalidIndices.length || missingCheckboxes.length) {
-      if (invalidIndices.length) {
-        highlightValidationErrors(calcSheet, invalidIndices);
-        invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
-      }
-
+    if (invalidIndices.length) {
+      highlightValidationErrors(calcSheet, invalidIndices);
+      invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
       ui.alert(
         "❌ Validation error!",
-        "Деякі вибрані рядки містять неактивні або порожні чекбокси. Будь ласка, перевірте заповненість усіх обов’язкових полів.",
+        "Some of the selected rows contain invalid data. Please fix and retry.",
         ui.ButtonSet.OK
       );
       return;
     } else {
-      const startCol = SpreadsheetUtil.columnLetterToNumber('O');
+      const startCol = columnLetterToNumber('O');
+      Logger.log(`Column 'O' number is: ${startCol}`);
       ClearUtil.clearPreviousFormatting(calcSheet, selectedRows, startCol);
     }
 
@@ -84,7 +81,7 @@ const AddTechDeviceService = {
         return;
       }
 
-      rowsToAdd.push({ rowData, deviceName, crudRow: row });
+      rowsToAdd.push({rowData, deviceName, crudRow: row});
     });
 
     if (!rowsToAdd.length) {
@@ -95,38 +92,50 @@ const AddTechDeviceService = {
     let nextInsertRow = resultSheet.getLastRow() + 1;
 
     try {
-      rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
-        const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
-          calcSheet,
-          crudRow,
-          config.ignoredHeaders,
-          config.headerRow
-        );
+        rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
+            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
+                calcSheet,
+                crudRow,
+                config.ignoredHeaders,
+                config.headerRow
+            );
 
-        Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
-        Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
+            Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
+            Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
 
-        DataFetchUtil.updateCrudRowByPairs({
-          sheet: resultSheet,
-          targetRow: nextInsertRow,
-          headerRowIndex: config.headerRow,
-          startCol: config.startCol,
-          orderedPairs
+            DataFetchUtil.updateCrudRowByPairs({
+                sheet: resultSheet,
+                targetRow: nextInsertRow,
+                headerRowIndex: config.headerRow,
+                startCol: config.startCol,
+                orderedPairs
+            });
+
+            added.push(deviceName);
+            nextInsertRow++;
         });
 
-        added.push(deviceName);
-        nextInsertRow++;
-      });
-
-      Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
-      TechDeviceLog(OperationType.ADD, StatusType.SUCCESS, `Added ${added.length} rows`);
-      if (skipped.length > 0) {
-        TechDeviceLog(OperationType.ADD, StatusType.SKIPPED, `Skipped ${skipped.length} existing devices`);
-      }
-      return { added, skipped };
+        Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+        TechDeviceLog(
+            OperationType.ADD,
+            StatusType.SUCCESS,
+            `Added ${added.length} rows`
+        );
+        if (skipped.length > 0) {
+            TechDeviceLog(
+                OperationType.ADD,
+                StatusType.SKIPPED,
+                `Skipped ${skipped.length} existing devices`
+            );
+        }
+        return { added, skipped };
     } catch (e) {
-      TechDeviceLog(OperationType.ADD, StatusType.ERROR, `Error: ${e.message}`);
-      throw e;
+        TechDeviceLog(
+            OperationType.ADD,
+            StatusType.ERROR,
+            `Error: ${e.message}`
+        );
+        throw e;
     }
   }
 };
