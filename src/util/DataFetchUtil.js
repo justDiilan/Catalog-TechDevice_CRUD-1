@@ -4,22 +4,25 @@ const DataFetchUtil = {
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
         let currentSearchIndex = 0;
-        let writtenCount = 0;
-
+        const headerOccurrences = {};
 
         for (let i = 0; i < headers.length; i++) {
-           const header = headers[i].trim();
-           // Шукаємо відповідне значення у orderedPairs за поточним заголовком
-           const foundPair = orderedPairs.find(pair => pair[0].trim() === header);
-
-            // Якщо пара знайдена, записуємо значення в таблицю
-            if (foundPair) {
-               const value = foundPair[1];
-               const col = startCol + i;
-               sheet.getRange(targetRow, col).setValue(value);
-               writtenCount++;
+            const header = headers[i].trim();
+            if (!headerOccurrences[header]) {
+                headerOccurrences[header] = 0;
             }
-       }
+
+            const foundPair = orderedPairs.find(pair => pair[0].trim() === header);
+
+            if (foundPair) {
+                const value = foundPair[1];
+                const col = startCol + i;
+                sheet.getRange(targetRow, col).setValue(value);
+                writtenCount++;
+
+                headerOccurrences[header]++;
+            }
+        }
     },
 
     /**
