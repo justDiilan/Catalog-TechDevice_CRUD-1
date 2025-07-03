@@ -6,40 +6,20 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
         let writtenCount = 0;
 
-        const sensorDetailKeys = [
-            "Що вимірюємо", "Формула речовини, яку вимірюємо", "спрощена назва",
-            "Міжнаролдне позначення одиниці виміру", "Міжнародна назва одиниці виміру українською"
-        ];
 
-        for (const [header, value] of orderedPairs) {
-            let foundIndex = -1;
+        for (let i = 0; i < headers.length; i++) {
+           const header = headers[i].trim();
+           // Шукаємо відповідне значення у orderedPairs за поточним заголовком
+           const foundPair = orderedPairs.find(pair => pair[0].trim() === header);
 
-            for (let i = currentSearchIndex; i < headers.length; i++) {
-                if (headers[i].trim() === header.trim()) {
-                    foundIndex = i;
-                    break;
-                }
+            // Якщо пара знайдена, записуємо значення в таблицю
+            if (foundPair) {
+               const value = foundPair[1];
+               const col = startCol + i;
+               sheet.getRange(targetRow, col).setValue(value);
+               writtenCount++;
             }
-            if (foundIndex === -1) continue;
-
-            const col = startCol + foundIndex;
-            sheet.getRange(targetRow, col).setValue(value);
-            writtenCount++;
-
-            currentSearchIndex = foundIndex + 1;
-
-            if (sensorDetailKeys.includes(header)) {
-                let sensorDetailIndex = foundIndex + 1;
-                for (const sensorDetailKey of sensorDetailKeys) {
-                    const sensorDetailValue = orderedPairs.find(pair => pair[0] === sensorDetailKey)?.[1];
-                    if (sensorDetailValue) {
-                        const detailCol = startCol + sensorDetailIndex;
-                        sheet.getRange(targetRow, detailCol).setValue(sensorDetailValue);
-                        sensorDetailIndex++;
-                    }
-                }
-            }
-        }
+       }
     },
 
     /**
