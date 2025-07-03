@@ -4,7 +4,7 @@ const ValidationUtil = {
    * Це включає пусті, текстові, числові чи інші типи значень.
    */
   highlightInvalidCheckboxes(sheet, rowIndex, checkboxCols) {
-    const bgColor = "#fdd"; // світло-рожевий для помилок
+    const bgColor = "#d33682"; // 
 
     checkboxCols.forEach(col => {
       const cell = sheet.getRange(rowIndex, col);
