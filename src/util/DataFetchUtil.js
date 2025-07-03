@@ -9,25 +9,23 @@ const DataFetchUtil = {
 
         for (let i = 0; i < headers.length; i++) {
             const header = headers[i].trim();
+
             if (!headerOccurrences[header]) {
                 headerOccurrences[header] = 0;
             }
 
-            const foundPair = orderedPairs.find((pair, index) => {
-                if (pair[0].trim() === header && headerOccurrences[header] === index) {
+            const matchingPairs = orderedPairs.filter(pair => pair[0].trim() === header);
+
+            if (matchingPairs.length > 0) {
+                const value = matchingPairs[headerOccurrences[header]]?.[1];
+
+                if (value) {
+                    const col = startCol + i;
+                    sheet.getRange(targetRow, col).setValue(value);
+                    writtenCount++;
+
                     headerOccurrences[header]++;
-                    return true;
                 }
-                return false;
-            });
-
-            if (foundPair) {
-                const value = foundPair[1];
-                const col = startCol + i;
-                sheet.getRange(targetRow, col).setValue(value);
-                writtenCount++;
-
-                headerOccurrences[header]++;
             }
         }
     },
