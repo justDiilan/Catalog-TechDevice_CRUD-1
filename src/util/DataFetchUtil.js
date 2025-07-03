@@ -12,21 +12,21 @@ const DataFetchUtil = {
 
         // Проходимо по orderedPairs (ключ-значення)
         for (const [key, value] of orderedPairs) {
-            let foundIndex = -1;
-
-            // Шукаємо всі повтори заголовка у таблиці
             let matchingIndexes = [];
-            for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                const { header, index } = headerIndexes[i];
+
+            // Шукаємо всі повтори заголовка у таблиці, пропускаючи вже заповнені
+            for (let i = currentSearchIndex; i < headers.length; i++) {
+                const header = headers[i].trim();
+
                 if (header === key.trim()) {
-                    matchingIndexes.push(index);
+                    matchingIndexes.push(i);
                 }
             }
 
             // Якщо знайшли повторювані заголовки
             if (matchingIndexes.length > 0) {
                 for (const index of matchingIndexes) {
-                    // Якщо для цього заголовка вже було записано значення
+                    // Перевірка, чи можна записати значення в цей стовпець
                     if (!headerOccurrences[key]) {
                         headerOccurrences[key] = 0;
                     }
