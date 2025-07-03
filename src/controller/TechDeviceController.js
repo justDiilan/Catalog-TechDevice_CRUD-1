@@ -164,7 +164,7 @@ function onEdit_deleteTechDevice(e) {
 
     try {
         DeleteTechDeviceService.deleteDeviceFromResultSheet({
-            crudSheetName: cfg.triggerSheetName,
+            triggerSheetName: cfg.triggerSheetName,
             resultSheetName: cfg.resultSheetName,
             keyCellA1: cfg.keyCellA1,
             headerRow: cfg.headerRow
