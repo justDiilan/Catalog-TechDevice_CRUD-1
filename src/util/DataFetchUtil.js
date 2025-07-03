@@ -12,37 +12,30 @@ const DataFetchUtil = {
 
         // Проходимо по orderedPairs (ключ-значення)
         for (const [key, value] of orderedPairs) {
-            let matchingIndexes = [];
+            let foundIndex = -1;
 
-            // Шукаємо всі повтори заголовка у таблиці, пропускаючи вже заповнені
-            for (let i = currentSearchIndex; i < headers.length; i++) {
-                const header = headers[i].trim();
+            // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
+            for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
+                const { header, index } = headerIndexes[i-1];
 
+                // Перевіряємо чи це повторюваний заголовок
                 if (header === key.trim()) {
-                    matchingIndexes.push(i);
-                }
-            }
-
-            // Якщо знайшли повторювані заголовки
-            if (matchingIndexes.length > 0) {
-                for (const index of matchingIndexes) {
-                    // Перевірка, чи можна записати значення в цей стовпець
-                    if (!headerOccurrences[key]) {
-                        headerOccurrences[key] = 0;
+                    // Якщо це перше входження для цього заголовка, записуємо його
+                    if (!headerOccurrences[header]) {
+                        headerOccurrences[header] = 0;
                     }
 
-                    // Якщо це перше значення для цього заголовка, записуємо його
-                    if (headerOccurrences[key] < matchingIndexes.length) {
+                    // Перевірка, чи можна записати значення в цей стовпець
+                    if (headerOccurrences[header] === 0) {
                         sheet.getRange(targetRow, startCol + index).setValue(value);
                         writtenCount++;
 
                         // Збільшуємо лічильник для цього заголовка
-                        headerOccurrences[key]++;
+                        headerOccurrences[header]++;
+                        currentSearchIndex = i + 1; // Переходимо до наступного індексу після обробленого заголовка
+                        break;
                     }
                 }
-
-                // Оновлюємо currentSearchIndex після запису всіх значень
-                currentSearchIndex = matchingIndexes[matchingIndexes.length - 1] + 1;
             }
         }
     },
