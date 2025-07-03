@@ -30,25 +30,6 @@ function highlightHeaderPairErrors_cat(sheet, row) {
   }
 }
 
-function parseInputToIndices_cat(input, baseRow) {
-  input = input.replace(/і/g, ",").replace(/ /g, "");
-  const parts = input.split(",");
-  const indices = new Set();
-
-  parts.forEach(part => {
-    if (/^\d+$/.test(part)) {
-      indices.add(baseRow + parseInt(part) - 1);
-    } else if (/^(\d+):(\d+)$/.test(part)) {
-      const [, start, end] = part.match(/(\d+):(\d+)/);
-      for (let i = parseInt(start); i <= parseInt(end); i++) {
-        indices.add(baseRow + i - 1);
-      }
-    }
-  });
-
-  return Array.from(indices).sort((a, b) => a - b);
-}
-
 /* --- тепер фарбуємо tech-стовпець + 2 наступних (DN, DO …) --- */
 function highlightValidationErrors_cat(sheet, rows) {
   const checkRow = sheet.getRange(6, 6, 1, sheet.getLastColumn() - 5).getValues()[0];
