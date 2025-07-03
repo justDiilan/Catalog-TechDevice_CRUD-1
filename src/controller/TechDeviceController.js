@@ -163,12 +163,7 @@ function onEdit_deleteTechDevice(e) {
     }
 
     try {
-        DeleteTechDeviceService.deleteDeviceFromResultSheet({
-            triggerSheetName: cfg.triggerSheetName,
-            resultSheetName: cfg.resultSheetName,
-            keyCellA1: cfg.keyCellA1,
-            headerRow: cfg.headerRow
-        });
+        DeleteTechDeviceService.deleteDeviceFromResultSheet(cfg);
         ui.alert('✅ Пристрій видалено.');
     } catch (err) {
         ui.alert(`❌ Помилка: ${err.message}`);

@@ -5,10 +5,11 @@
  */
 
 function _parseTrigger(arg) {
-    const [shPart, cellPart] = arg.split('!');
-    const sheetName = shPart.replace(/^['"]+|['"]+$/g,'').trim();
-    const cellA1    = cellPart.replace(/^['"]+|['"]+$/g,'').trim();
-    return { sheetName, cellA1 };
+    const [sh, cell] = arg.split('!');
+    return {
+        sheetName: sh.replace(/^['"]+|['"]+$/g,'').trim(),
+        cellA1:    cell.replace(/^['"]+|['"]+$/g,'').trim()
+    };
 }
 
 /**
@@ -149,25 +150,21 @@ function getDeleteTechDeviceConfig() {
         .slice(fmla.indexOf('(') + 1, fmla.lastIndexOf(')'))
         .split(';')
         .map(s => s.trim());
-
     if (args.length < 4) {
         throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
     }
 
-    // 1) Разбираем аргумент 1
-    const trg = _parseTrigger(args[0]);  // { sheetName, cellA1 }
-    // 2) Имя листа-результата
-    const resultSheetName = args[1].replace(/^"+|"+$/g,'');
-    // 3) Разбираем ячейку-ключ
-    const keyCell = _parseTrigger(args[2]);
-    // 4) Номер строки заголовков
-    const headerRow = Number(args[3]);
+    const trg          = _parseTrigger(args[0]);               // {sheetName,cellA1}
+    const resultSheet  = args[1].replace(/^"+|"+$/g,'');       // без кавычек
+    const keyTrigger   = _parseTrigger(args[2]);
+    const headerRow    = Number(args[3]);
 
     return {
-        triggerSheetName: trg.sheetName,       // ← вот это раньше было undefined
-        triggerCellA1:    trg.cellA1,
-        resultSheetName,
-        keyCellA1:        keyCell.cellA1,
-        headerRow
+        // для контроллера и сервиса — ЕДИНЫЕ имена
+        triggerSheetName: trg.sheetName,  // e.g. "CRUD Д пристроїв"
+        triggerCellA1:    trg.cellA1,     // e.g. "D284"
+        resultSheetName:  resultSheet,    // e.g. "Д пристроїв"
+        keyCellA1:        keyTrigger.cellA1,  // e.g. "J284"
+        headerRow                        // e.g. 5
     };
 }
