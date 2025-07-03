@@ -2,17 +2,7 @@ const AddTechDeviceService = {
   /**
    * Adds rows from CRUD into result sheet, skipping duplicates by key.
    * @param {number[]} selectedRows
-   * @param {{
-   *   baseRow: number,
-   *   headerRow: number,
-   *   startCol: number,
-   *   maxOffset: number,
-   *   calcSheetName: string,
-   *   resultSheetName: string,
-   *   ignoredHeaders: string[],
-   *   editCol: number,         // K in CRUD (where key lives)
-   *   sourceKeyCol: number     // E in Д пристроїв (where keys are stored)
-   * }} config
+   * @param {object} config
    * @returns {{added: string[], skipped: string[]}}
    */
   addTechDevices(selectedRows, config) {
@@ -52,18 +42,38 @@ const AddTechDeviceService = {
       return validationValues[rel] === false;
     });
 
-    if (invalidIndices.length) {
-      highlightValidationErrors(calcSheet, invalidIndices);
-      invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
+    // ✅ Додаткова перевірка: всі чекбокси у колонках з "заповнити" мають бути true або false
+    const checkboxColIndices = calcHeaders
+      .map((h, i) => h.toLowerCase().includes("заповнити") ? i : -1)
+      .filter(i => i >= 0);
+
+    const missingCheckboxes = [];
+
+    selectedRows.forEach(row => {
+      const values = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
+      const invalidCols = checkboxColIndices.filter(i => values[i] !== true && values[i] !== false);
+      if (invalidCols.length > 0) {
+        invalidCols.forEach(i => {
+          calcSheet.getRange(row, i + 1).setBackground("#ffcccc");
+        });
+        missingCheckboxes.push(row);
+      }
+    });
+
+    if (invalidIndices.length || missingCheckboxes.length) {
+      if (invalidIndices.length) {
+        highlightValidationErrors(calcSheet, invalidIndices);
+        invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
+      }
+
       ui.alert(
         "❌ Validation error!",
-        "Some of the selected rows contain invalid data. Please fix and retry.",
+        "Деякі вибрані рядки містять неактивні або порожні чекбокси. Будь ласка, перевірте заповненість усіх обов’язкових полів.",
         ui.ButtonSet.OK
       );
       return;
     } else {
       const startCol = columnLetterToNumber('O');
-      Logger.log(`Column 'O' number is: ${startCol}`);
       ClearUtil.clearPreviousFormatting(calcSheet, selectedRows, startCol);
     }
 
@@ -81,7 +91,7 @@ const AddTechDeviceService = {
         return;
       }
 
-      rowsToAdd.push({rowData, deviceName, crudRow: row});
+      rowsToAdd.push({ rowData, deviceName, crudRow: row });
     });
 
     if (!rowsToAdd.length) {
@@ -92,50 +102,38 @@ const AddTechDeviceService = {
     let nextInsertRow = resultSheet.getLastRow() + 1;
 
     try {
-        rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
-            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
-                calcSheet,
-                crudRow,
-                config.ignoredHeaders,
-                config.headerRow
-            );
+      rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
+        const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
+          calcSheet,
+          crudRow,
+          config.ignoredHeaders,
+          config.headerRow
+        );
 
-            Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
-            Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
+        Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
+        Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
 
-            DataFetchUtil.updateCrudRowByPairs({
-                sheet: resultSheet,
-                targetRow: nextInsertRow,
-                headerRowIndex: config.headerRow,
-                startCol: config.startCol,
-                orderedPairs
-            });
-
-            added.push(deviceName);
-            nextInsertRow++;
+        DataFetchUtil.updateCrudRowByPairs({
+          sheet: resultSheet,
+          targetRow: nextInsertRow,
+          headerRowIndex: config.headerRow,
+          startCol: config.startCol,
+          orderedPairs
         });
 
-        Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
-        TechDeviceLog(
-            OperationType.ADD,
-            StatusType.SUCCESS,
-            `Added ${added.length} rows`
-        );
-        if (skipped.length > 0) {
-            TechDeviceLog(
-                OperationType.ADD,
-                StatusType.SKIPPED,
-                `Skipped ${skipped.length} existing devices`
-            );
-        }
-        return { added, skipped };
+        added.push(deviceName);
+        nextInsertRow++;
+      });
+
+      Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+      TechDeviceLog(OperationType.ADD, StatusType.SUCCESS, `Added ${added.length} rows`);
+      if (skipped.length > 0) {
+        TechDeviceLog(OperationType.ADD, StatusType.SKIPPED, `Skipped ${skipped.length} existing devices`);
+      }
+      return { added, skipped };
     } catch (e) {
-        TechDeviceLog(
-            OperationType.ADD,
-            StatusType.ERROR,
-            `Error: ${e.message}`
-        );
-        throw e;
+      TechDeviceLog(OperationType.ADD, StatusType.ERROR, `Error: ${e.message}`);
+      throw e;
     }
   }
 };
