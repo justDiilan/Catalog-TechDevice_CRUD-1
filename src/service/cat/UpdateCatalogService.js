@@ -18,7 +18,7 @@ function editFromCrudToResult_cat() {
     const choice = ui.prompt('Які пристрої редагувати?', 'Введіть номери (1,3:4…)', ui.ButtonSet.OK_CANCEL);
     if (choice.getSelectedButton() !== ui.Button.OK) return;
 
-    const rows = edit_parseInputToIndices_cat(choice.getResponseText(), BASE, MAX_OFF);
+    const rows = InputParser.parseRowRangeInput(choice.getResponseText(), BASE, MAX_OFF);
     if (!rows.length) {
         ui.alert('Некоректний вибір (дозволено 1–5).');
         return;
