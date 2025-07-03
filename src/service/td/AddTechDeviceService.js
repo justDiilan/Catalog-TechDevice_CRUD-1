@@ -47,18 +47,11 @@ const AddTechDeviceService = {
       .map((h, i) => h.toLowerCase().includes("заповнити") ? i : -1)
       .filter(i => i >= 0);
 
-    const missingCheckboxes = [];
+    const missingCheckboxes = selectedRows.filter(row =>
+      !ValidationUtil.areCheckboxesValid(calcSheet, row, checkboxColIndices)
+    );
 
-    selectedRows.forEach(row => {
-      const values = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
-      const invalidCols = checkboxColIndices.filter(i => values[i] !== true && values[i] !== false);
-      if (invalidCols.length > 0) {
-        invalidCols.forEach(i => {
-          calcSheet.getRange(row, i + 1).setBackground("#ffcccc");
-        });
-        missingCheckboxes.push(row);
-      }
-    });
+    ValidationUtil.highlightInvalidCheckboxesForRows(calcSheet, missingCheckboxes, checkboxColIndices);
 
     if (invalidIndices.length || missingCheckboxes.length) {
       if (invalidIndices.length) {
