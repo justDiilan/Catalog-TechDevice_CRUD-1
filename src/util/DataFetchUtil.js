@@ -8,6 +8,8 @@ const DataFetchUtil = {
         let writtenCount = 0;
         let currentSearchIndex = 0;
 
+        const headerOccurrences = {};
+
         for (const [key, value] of orderedPairs) {
              let foundIndex = -1;
 
@@ -15,10 +17,25 @@ const DataFetchUtil = {
                  const { header, index } = headerIndexes[i];
 
                 if (header === key.trim()) {
-                    sheet.getRange(targetRow, startCol + index).setValue(value);
-                    writtenCount++;
-                    currentSearchIndex = i + 1;
-                    break;
+                    if (!headerOccurrences[header]) {
+                         headerOccurrences[header] = 0;
+                    }
+
+                    if (headerOccurrences[header] === 0) {
+                         sheet.getRange(targetRow, startCol + index).setValue(value);
+                         writtenCount++;
+
+                         headerOccurrences[header]++;
+
+                         currentSearchIndex = i + 1;
+                         break;
+                    } else {
+                         sheet.getRange(targetRow, startCol + index).setValue(value);
+                         writtenCount++;
+                         headerOccurrences[header]++;
+                         currentSearchIndex = i + 1;
+                         break;
+                    }
                  }
              }
         }
