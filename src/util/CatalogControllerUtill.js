@@ -87,25 +87,6 @@ function highlightHeaderPairErrors_cat(sheet, row) {
   }
 }
 
-/* --- парсер інпуту «1,3:5…» --- */
-function edit_parseInputToIndices_cat(input, base, maxOff) {
-  input = input.replace(/і/g, ',').replace(/ /g, '');
-  const parts   = input.split(',');
-  const indices = new Set();
-
-  parts.forEach(p => {
-    if (/^\d+$/.test(p)) {
-      const n = +p;
-      if (n >= 1 && n <= maxOff) indices.add(base + n - 1);
-    } else if (/^(\d+):(\d+)$/.test(p)) {
-      const [_, s, e] = p.match(/(\d+):(\d+)/);
-      for (let i = +s; i <= +e; i++) if (i >= 1 && i <= maxOff) indices.add(base + i - 1);
-    }
-  });
-
-  return [...indices].sort((a, b) => a - b);
-}
-
 /*********************  Глобальні константи  *********************/
 const KEEP_HEADERS_CAT = [
   'Валідація',
