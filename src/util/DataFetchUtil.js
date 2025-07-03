@@ -3,28 +3,28 @@ const DataFetchUtil = {
         const lastColumn = sheet.getLastColumn();
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
-        let currentSearchIndex = 0;
+        const headerIndexes = headers.map((header, index) => ({ header: header.trim(), index }));
+
         let writtenCount = 0;
-        const headerOccurrences = {};
+        let currentSearchIndex = 0;
 
-        for (let i = 0; i < headers.length; i++) {
-            const header = headers[i].trim();
+        // Проходимо по orderedPairs (ключ-значення)
+        for (const [key, value] of orderedPairs) {
+            let foundIndex = -1;
 
-            if (!headerOccurrences[header]) {
-                headerOccurrences[header] = 0;
-            }
+            // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
+            for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
+                const { header, index } = headerIndexes[i];
 
-            const matchingPairs = orderedPairs.filter(pair => pair[0].trim() === header);
-
-            if (matchingPairs.length > 0) {
-                const value = matchingPairs[headerOccurrences[header]]?.[1];
-
-                if (value) {
-                    const col = startCol + i;
-                    sheet.getRange(targetRow, col).setValue(value);
+                // Якщо заголовок знайдено, записуємо значення
+                if (header === key.trim()) {
+                    foundIndex = index;
+                    sheet.getRange(targetRow, startCol + foundIndex).setValue(value);
                     writtenCount++;
 
-                    headerOccurrences[header]++;
+                    // Після запису значення, збільшуємо поточний індекс пошуку, щоб пропустити вже заповнені
+                    currentSearchIndex = i + 1;
+                    break;
                 }
             }
         }
