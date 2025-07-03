@@ -8,44 +8,39 @@ const DataFetchUtil = {
         let writtenCount = 0;
         let currentSearchIndex = 0;
 
-        const headerOccurrences = {};
+        let sensorStarted = false;
+        let sensorKeys = ["Сенсор (тип) 1", "Сенсор (тип) 2", "Сенсор (тип) 3", "Сенсор (тип) 4", "Сенсор (тип) 5", "Сенсор (тип) 6"];
 
         for (const [key, value] of orderedPairs) {
             let foundIndex = -1;
 
-            for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                const { header, index } = headerIndexes[i];
+            if (sensorStarted) {
+                if (sensorKeys.includes(key.trim())) {
+                    for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
+                        const { header, index } = headerIndexes[i];
 
-                if (header === key.trim()) {
-                    if (!headerOccurrences[header]) {
-                        headerOccurrences[header] = 0;
-                    }
-
-                    // Check if the value is a string before applying trim()
-                    const valueToSet = (typeof value === 'string') ? value.trim() : value;
-
-                    // Оновлений блок для обробки полів як "Що вимірюємо"
-                    if (['Що вимірюємо', 'Формула речовин, яку вимірюємо', 'спрощена назва',
-                        'Міжнаролдне позначення одиниці виміру', 'Міжнародна назва одиниці виміру українською'].includes(header)) {
-
-                        // Якщо заголовок співпадає, записуємо значення для цих полів
-                        sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
-                        writtenCount++;
-                    } else {
-                        // Для інших полів продовжуємо попередню логіку
-                        if (headerOccurrences[header] === 0) {
-                            sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
+                        if (header === key.trim()) {
+                            sheet.getRange(targetRow, startCol + index).setValue(value);
                             writtenCount++;
-                            headerOccurrences[header]++;
-                            currentSearchIndex = i + 1;
-                            break;
-                        } else {
-                            sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
-                            writtenCount++;
-                            headerOccurrences[header]++;
                             currentSearchIndex = i + 1;
                             break;
                         }
+                    }
+                }
+            } else {
+                for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
+                    const { header, index } = headerIndexes[i];
+
+                    if (header === key.trim()) {
+                        sheet.getRange(targetRow, startCol + index).setValue(value);
+                        writtenCount++;
+                        currentSearchIndex = i + 1;
+
+                        if (key.trim() === "Сенсор (тип) 1") {
+                            sensorStarted = true;
+                        }
+
+                        break;
                     }
                 }
             }
