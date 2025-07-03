@@ -16,14 +16,9 @@ const DataFetchUtil = {
 
             // Шукаємо відповідний заголовок у таблиці, пропускаючи вже заповнені
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                if(i == 0){
-                    const { header, index } = headerIndexes[i];
-                }
-                else{
-                    const { header, index } = headerIndexes[i-1];
-                }
+                const { header, index } = headerIndexes[i];
 
-                // Перевіряємо чи це повторюваний заголовок
+                // Перевірка на повторювані заголовки та їх обробка
                 if (header === key.trim()) {
                     // Якщо це перше входження для цього заголовка, записуємо його
                     if (!headerOccurrences[header]) {
@@ -37,12 +32,23 @@ const DataFetchUtil = {
 
                         // Збільшуємо лічильник для цього заголовка
                         headerOccurrences[header]++;
-                        currentSearchIndex = i + 1; // Переходимо до наступного індексу після обробленого заголовка
+
+                        // Переходимо до наступного індексу після обробленого заголовка
+                        currentSearchIndex = i + 1;
+                        break;
+                    } else {
+                        // Якщо це наступне входження цього ж заголовка
+                        sheet.getRange(targetRow, startCol + index).setValue(value);
+                        writtenCount++;
+                        headerOccurrences[header]++;
+                        currentSearchIndex = i + 1;
                         break;
                     }
                 }
             }
         }
+
+        Logger.log(`✅ Finished writing. Total written: ${writtenCount}/${orderedPairs.length}`);
     },
 
     /**
