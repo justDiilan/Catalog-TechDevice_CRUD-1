@@ -41,6 +41,7 @@ function onEdit_AddTechDeviceBtn(e) {
         e.range.uncheck();
         return;
     }
+    Logger.log(`Inputted rows: ${rows}`);
 
     try {
         const {added, skipped} = AddTechDeviceService.addTechDevices(rows, cfg);
