@@ -9,31 +9,31 @@ const DataFetchUtil = {
         let currentSearchIndex = 0;
 
         let sensorStarted = false;
-        let sensorKeys = ["Сенсор (тип) 1", "Сенсор (тип) 2", "Сенсор (тип) 3", "Сенсор (тип) 4", "Сенсор (тип) 5", "Сенсор (тип) 6"];
+        let processedKeys = new Set();
 
         for (const [key, value] of orderedPairs) {
             let foundIndex = -1;
 
             if (sensorStarted) {
-                if (sensorKeys.includes(key.trim())) {
-                    for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
-                        const { header, index } = headerIndexes[i];
+                for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
+                    const { header, index } = headerIndexes[i];
 
-                        if (header === key.trim()) {
-                            sheet.getRange(targetRow, startCol + index).setValue(value);
-                            writtenCount++;
-                            currentSearchIndex = i + 1;
-                            break;
-                        }
+                    if (!processedKeys.has(header)) {
+                        sheet.getRange(targetRow, startCol + index).setValue(value);
+                        writtenCount++;
+                        processedKeys.add(header);
+                        currentSearchIndex = i + 1;
+                        break;
                     }
                 }
             } else {
                 for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
                     const { header, index } = headerIndexes[i];
 
-                    if (header === key.trim()) {
+                    if (header === key.trim() && !processedKeys.has(header)) {
                         sheet.getRange(targetRow, startCol + index).setValue(value);
                         writtenCount++;
+                        processedKeys.add(header);
                         currentSearchIndex = i + 1;
 
                         if (key.trim() === "Сенсор (тип) 1") {
