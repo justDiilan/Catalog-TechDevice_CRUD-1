@@ -44,6 +44,10 @@ const DataFetchUtil = {
                         sheet.getRange(targetRow, startCol + index).setValue(value);
                         writtenCount++;
                         currentSearchIndex = i + 1;
+
+                        if (key.trim() === "Сенсор (тип) 1") {
+                            sensorStarted = true;
+                        }
                         break;
                      }
                  }
