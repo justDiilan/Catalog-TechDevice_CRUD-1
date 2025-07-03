@@ -20,16 +20,6 @@ const DataFetchUtil = {
                     break;
                 }
             }
-
-            if (foundIndex === -1) {
-                for (let i = 0; i < currentSearchIndex; i++) {
-                    if (headers[i].trim() === header.trim()) {
-                        foundIndex = i;
-                        break;
-                    }
-                }
-            }
-
             if (foundIndex === -1) continue;
 
             const col = startCol + foundIndex;
