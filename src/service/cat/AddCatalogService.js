@@ -39,7 +39,7 @@ function addMultipleRowsByPrompt_cat() {
     const res = ui.prompt('Які рядки додати?', 'Введіть номери (1, 3:4 …)', ui.ButtonSet.OK_CANCEL);
     if (res.getSelectedButton() !== ui.Button.OK) return;
 
-    const raw = parseInputToIndices_cat(res.getResponseText(), BASE_ROW);
+    const raw = InputParser.parseRowRangeInput(res.getResponseText(), BASE_ROW);
     const rows = raw.filter(r => {
         const rel = r - BASE_ROW + 1;
         return rel >= 1 && rel <= MAX_INPUT;
