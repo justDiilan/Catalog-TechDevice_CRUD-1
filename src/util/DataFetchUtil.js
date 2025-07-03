@@ -4,6 +4,7 @@ const DataFetchUtil = {
         const headers = sheet.getRange(headerRowIndex, startCol, 1, lastColumn - startCol + 1).getValues()[0];
 
         let currentSearchIndex = 0;
+        let writtenCount = 0;
         const headerOccurrences = {};
 
         for (let i = 0; i < headers.length; i++) {
