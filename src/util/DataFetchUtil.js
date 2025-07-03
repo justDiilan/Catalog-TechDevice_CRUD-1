@@ -8,6 +8,8 @@ const DataFetchUtil = {
         let writtenCount = 0;
         let currentSearchIndex = 0;
 
+        const headerOccurrences = {};
+
         // Проходимо по orderedPairs (ключ-значення)
         for (const [key, value] of orderedPairs) {
             let foundIndex = -1;
@@ -16,15 +18,23 @@ const DataFetchUtil = {
             for (let i = currentSearchIndex; i < headerIndexes.length; i++) {
                 const { header, index } = headerIndexes[i];
 
-                // Якщо заголовок знайдено, записуємо значення
+                // Перевіряємо чи це повторюваний заголовок
                 if (header === key.trim()) {
-                    foundIndex = index;
-                    sheet.getRange(targetRow, startCol + foundIndex).setValue(value);
-                    writtenCount++;
+                    // Якщо це перше входження для цього заголовка, записуємо його
+                    if (!headerOccurrences[header]) {
+                        headerOccurrences[header] = 0;
+                    }
 
-                    // Після запису значення, збільшуємо поточний індекс пошуку, щоб пропустити вже заповнені
-                    currentSearchIndex = i + 1;
-                    break;
+                    // Перевірка, чи можна записати значення в цей стовпець
+                    if (headerOccurrences[header] === 0) {
+                        sheet.getRange(targetRow, startCol + index).setValue(value);
+                        writtenCount++;
+
+                        // Збільшуємо лічильник для цього заголовка
+                        headerOccurrences[header]++;
+                        currentSearchIndex = i + 1; // Переходимо до наступного індексу після обробленого заголовка
+                        break;
+                    }
                 }
             }
         }
