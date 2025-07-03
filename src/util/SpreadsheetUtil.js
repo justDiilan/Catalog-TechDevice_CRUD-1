@@ -1,10 +1,10 @@
 const SpreadsheetUtil = {
-    columnLetterToNumber(letter) {
-        let col = 0;
-        letter = letter.toUpperCase();
-        for (let i = 0; i < letter.length; i++) {
-            col = col * 26 + (letter.charCodeAt(i) - 'A'.charCodeAt(0) + 1);
-        }
-        return col;
+    /**
+     * A->1, Z->26, AA->27…
+     */
+    columnLetterToNumber(letters) {
+        const A = 'A'.charCodeAt(0);
+        return letters.toUpperCase().split('')
+            .reduce((r, c) => r * 26 + (c.charCodeAt(0) - A + 1), 0);
     }
 };
