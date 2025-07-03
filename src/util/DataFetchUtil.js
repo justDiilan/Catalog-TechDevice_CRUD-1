@@ -21,23 +21,26 @@ const DataFetchUtil = {
                         headerOccurrences[header] = 0;
                     }
 
+                    // Check if the value is a string before applying trim()
+                    const valueToSet = (typeof value === 'string') ? value.trim() : value;
+
                     // Оновлений блок для обробки полів як "Що вимірюємо"
                     if (['Що вимірюємо', 'Формула речовин, яку вимірюємо', 'спрощена назва',
                         'Міжнаролдне позначення одиниці виміру', 'Міжнародна назва одиниці виміру українською'].includes(header)) {
 
                         // Якщо заголовок співпадає, записуємо значення для цих полів
-                        sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                        sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
                         writtenCount++;
                     } else {
                         // Для інших полів продовжуємо попередню логіку
                         if (headerOccurrences[header] === 0) {
-                            sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                            sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
                             writtenCount++;
                             headerOccurrences[header]++;
                             currentSearchIndex = i + 1;
                             break;
                         } else {
-                            sheet.getRange(targetRow, startCol + index).setValue(value.trim());
+                            sheet.getRange(targetRow, startCol + index).setValue(valueToSet);
                             writtenCount++;
                             headerOccurrences[header]++;
                             currentSearchIndex = i + 1;
