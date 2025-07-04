@@ -56,12 +56,10 @@ const AddTechDeviceService = {
     const added = [];
     const skipped = [];
 
-    const CHECKBOX_COLS = [4]; // ← заміни на актуальні колонки з чекбоксами (наприклад, D = 4)
-
     selectedRows.forEach(row => {
-      // 🔍 Перевірка чекбоксів у цьому рядку
-      if (!ValidationUtil.areCheckboxesValid(calcSheet, row, CHECKBOX_COLS)) {
-        ValidationUtil.highlightInvalidCheckboxes(calcSheet, row, CHECKBOX_COLS);
+      // 🔍 Автоматична перевірка ВСІХ чекбоксів у цьому рядку
+      if (!ValidationUtil.areCheckboxesValid(calcSheet, row, config.headerRow)) {
+        ValidationUtil.highlightInvalidCheckboxes(calcSheet, row, config.headerRow);
         skipped.push(`(невалідний чекбокс) рядок ${row}`);
         return;
       }
