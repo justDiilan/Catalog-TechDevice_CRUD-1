@@ -55,12 +55,14 @@ const AddTechDeviceService = {
     const rowsToAdd = [];
     const added = [];
     const skipped = [];
+    const skippedDetails = []; // for detailed reasons
 
     selectedRows.forEach(row => {
       // 🔍 Автоматична перевірка ВСІХ чекбоксів у цьому рядку
       if (!ValidationUtil.areCheckboxesValid(calcSheet, row, config.headerRow)) {
         ValidationUtil.highlightInvalidCheckboxes(calcSheet, row, config.headerRow);
         skipped.push(`(невалідний чекбокс) рядок ${row}`);
+        skippedDetails.push(`Row ${row} skipped due to invalid checkboxes`);
         return;
       }
 
@@ -69,6 +71,7 @@ const AddTechDeviceService = {
 
       if (existingNames.has(deviceName)) {
         skipped.push(deviceName);
+        skippedDetails.push(`Device '${deviceName}' already exists in 'Д пристроїв'`);
         return;
       }
 
@@ -106,20 +109,22 @@ const AddTechDeviceService = {
         nextInsertRow++;
       });
 
-        Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+      Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
         TechDeviceLog(
-            OperationType.ADD,
-            StatusType.SUCCESS,
-            `Added ${added.length} rows`
+          OperationType.ADD,
+          StatusType.SUCCESS,
+          `Added ${added.length} rows: ${added.join(", ")}`
         );
-        if (skipped.length > 0) {
-            TechDeviceLog(
-                OperationType.ADD,
-                StatusType.SKIPPED,
-                `Skipped ${skipped.length} existing devices`
-            );
-        }
-        return { added, skipped };
+      if (skipped.length > 0) {
+        TechDeviceLog(
+          OperationType.ADD,
+          StatusType.SKIPPED,
+          `Skipped ${skipped.length} devices: ${skipped.join(", ")}`
+        );
+        Logger.log(`Skipped devices due to duplication: ${skippedDetails.join(", ")}`);
+      }
+
+      return { added, skipped };
     } catch (e) {
       TechDeviceLog(
         OperationType.ADD,
