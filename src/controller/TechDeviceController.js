@@ -8,7 +8,6 @@ function onEdit_AddTechDeviceBtn(e) {
     const sh = e.range.getSheet();
     const a1 = e.range.getA1Notation();
 
-    // Проверка: лист, ячейка и чек
     if (
         sh.getName() !== cfg.triggerSheetName ||
         a1 !== cfg.triggerCellA1 ||
@@ -41,17 +40,27 @@ function onEdit_AddTechDeviceBtn(e) {
         e.range.uncheck();
         return;
     }
-    Logger.log(`Inputted rows: ${rows}`);
+    Logger.log(`📥 Обрані рядки для додавання: ${rows.join(", ")}`);
 
     try {
-        const {added, skipped} = AddTechDeviceService.addTechDevices(rows, cfg);
-        ui.alert(`✅ Додано ${added.length}, пропущено ${skipped.length}.`);
+        const result = AddTechDeviceService.addTechDevices(rows, cfg);
+        const added = result.added || [];
+        const skipped = result.skipped || [];
+        const logs = result.logs || [];
+
+        const summary = `✅ Додано: ${added.length}, Пропущено: ${skipped.length}`;
+        const logText = logs.length ? logs.join('\n') : '(без логів)';
+
+        Logger.log("📋 Повний лог:\n" + logText);
+        ui.alert(summary, logText.slice(0, 1000), ui.ButtonSet.OK);
     } catch (err) {
         ui.alert(`❌ Помилка: ${err.message}`);
+        Logger.log("❌ Помилка в додаванні: " + err.stack);
     } finally {
         e.range.uncheck();
     }
 }
+
 
 // ===== FETCH BY KEY =====
 function onEdit_UpdateKeyZoneTechDevice(e) {
