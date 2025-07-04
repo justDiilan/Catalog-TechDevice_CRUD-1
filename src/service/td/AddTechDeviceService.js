@@ -71,6 +71,7 @@ const AddTechDeviceService = {
     const rowsToAdd = [];
     const added = [];
     const skipped = [];
+    const skippedDetails = [];
 
     selectedRows.forEach(row => {
       const rowData = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
@@ -78,6 +79,7 @@ const AddTechDeviceService = {
 
       if (existingNames.has(deviceName)) {
         skipped.push(deviceName);
+        skippedDetails.push(`Device '${deviceName}' already exists in 'Д пристроїв'`);
         return;
       }
 
@@ -116,17 +118,20 @@ const AddTechDeviceService = {
         });
 
         Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
-        TechDeviceLog(
-            OperationType.ADD,
-            StatusType.SUCCESS,
-            `Added ${added.length} rows`
-        );
+        if (added.length > 0) {
+              TechDeviceLog(
+                 OperationType.ADD,
+                 StatusType.SUCCESS,
+                 `Added ${added.length} rows: ${added.join(", ")}`
+              );
+        }
         if (skipped.length > 0) {
-            TechDeviceLog(
+              TechDeviceLog(
                 OperationType.ADD,
                 StatusType.SKIPPED,
-                `Skipped ${skipped.length} existing devices`
-            );
+                `Skipped ${skipped.length} devices: ${skipped.join(", ")}`
+              );
+              Logger.log(`Skipped devices due to duplication: ${skippedDetails.join(", ")}`);
         }
         return { added, skipped };
     } catch (e) {
