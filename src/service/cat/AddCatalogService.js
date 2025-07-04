@@ -1,206 +1,93 @@
-function addMultipleRowsByPrompt_cat() {
-    const ui = SpreadsheetApp.getUi();
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const crudSheet = ss.getSheetByName('CRUD КАТАЛОГ');
-    const resultSheet = ss.getSheetByName('КАТАЛОГ');
+const AddCatalogService = {
+    /**
+     * @param {number[]} selectedRows
+     * @param {object} cfg
+     */
+    addRows(selectedRows, cfg) {
+        const ss = SpreadsheetApp.getActiveSpreadsheet();
+        const ui = SpreadsheetApp.getUi();
 
-    const HEADER_ROW = 5;
-    const BASE_ROW = 1000;
-    const MAX_INPUT = 5;
+        const [crudSheetName] = cfg.triggerRangeA1.split('!');
+        const crudSheet       = ss.getSheetByName(crudSheetName);
+        const [resSheetName]  = cfg.resultTriggerCellA1.split('!');
+        const resultSheet     = ss.getSheetByName(resSheetName);
 
-    const SIMPLE_BLOCKS = [
-        {start: 6, end: 14},
-        {start: 91, end: 113},
-        {start: 190, end: 205}
-    ];
+        // подготовка заголовков
+        const crudHdr  = crudSheet.getRange(cfg.headerRow, 1, 1, crudSheet.getLastColumn()).getValues()[0].map(h=>h.trim());
+        const resHdr   = resultSheet.getRange(cfg.headerRow, 1, 1, resultSheet.getLastColumn()).getValues()[0].map(h=>h.trim());
 
-    const VALIDATION_COLS = ['C', 'DL'];
-
-    const DUPLICATE_CHECK_START = 117; // DM
-    const DUPLICATE_CHECK_END = 188; // GF
-
-    /* ---------- мапа заголовків P:CJ → колонка ------------------ */
-    const PCJ_START = 16;                      // P
-    const PCJ_END = 86;                      // CJ
-    const pcjHeaders = crudSheet
-        .getRange(HEADER_ROW, PCJ_START, 1, PCJ_END - PCJ_START + 1)
-        .getValues()[0]
-        .map(h => h.toString().trim());
-    const headerToPcjCol = {};
-    pcjHeaders.forEach((h, idx) => headerToPcjCol[h] = PCJ_START + idx);
-
-    /* ---------- повний рядок заголовків ------------------------- */
-    const allHeaders = crudSheet
-        .getRange(HEADER_ROW, 1, 1, crudSheet.getLastColumn())
-        .getValues()[0]
-        .map(h => h.toString().trim());
-
-    /* ---------- вибір рядків користувачем ----------------------- */
-    const res = ui.prompt('Які рядки додати?', 'Введіть номери (1, 3:4 …)', ui.ButtonSet.OK_CANCEL);
-    if (res.getSelectedButton() !== ui.Button.OK) return;
-
-    const raw = InputParser.parseRowRangeInput(res.getResponseText(), BASE_ROW);
-    const rows = raw.filter(r => {
-        const rel = r - BASE_ROW + 1;
-        return rel >= 1 && rel <= MAX_INPUT;
-    });
-    if (!rows.length) {
-        ui.alert('Усі введені номери поза діапазоном 1–5.');
-        return;
-    }
-
-    /* ---------- зчитуємо чек-бокси C та DL ----------------------- */
-    const valCheckRanges = VALIDATION_COLS
-        .map(col => crudSheet.getRange(`${col}${BASE_ROW}:${col}${BASE_ROW + MAX_INPUT - 1}`).getValues().flat());
-
-    /* ---------- попередня помилка, якщо хоч одна з C/DL = FALSE -- */
-    const bad = rows.filter(r => !valCheckRanges.every(val => val[r - BASE_ROW]));
-
-    /* ---------- додаткові перевірки DM:GF ----------------------- */
-    const additionalBad = [];
-
-    rows.forEach(row => {
-        const rowIdx = row - BASE_ROW;                       // 0-based
-        const cOK = valCheckRanges[0][rowIdx];            // C
-        const dlOK = valCheckRanges[1][rowIdx];            // DL
-
-        /* --- 1. якщо обидва TRUE — пропускаємо всі перевірки ------- */
-        if (cOK && dlOK) {                                   // *** NEW
-            // знімаємо можливе попереднє підсвічування DM:GF
-            crudSheet
-                .getRange(row, DUPLICATE_CHECK_START, 1, DUPLICATE_CHECK_END - DUPLICATE_CHECK_START + 1)
-                .setBackground(null);
-            return;                                            // ← до наступного row
-        }
-
-        /* --- 2. виконуємо старі + нову перевірку ------------------- */
-        for (let col = DUPLICATE_CHECK_START; col <= DUPLICATE_CHECK_END; col += 3) {
-            const techCell = crudSheet.getRange(row, col);       // DM, DP, …
-            const dhCell = crudSheet.getRange(row, col + 1);   // DN, DQ, …
-            const diCell = crudSheet.getRange(row, col + 2);   // DO, DR, …
-
-            const isFormula = techCell.getFormula() !== '';
-            const techVal = techCell.getValue();
-            const dh = dhCell.getValue();
-            const di = diCell.getValue();
-
-            let hasError = false;
-
-            /* --- нова умова DO == TRUE → звіряємо з «дзеркалом» -------- */
-            if (!isFormula && (di === true || di === 'TRUE')) {
-                const header = allHeaders[col - 1];           // заголовок DM-колонки
-                const counterpart = headerToPcjCol[header];        // P:CJ
-                const mirrorVal = counterpart ? crudSheet.getRange(row, counterpart).getValue() : '';
-
-                if (techVal.toString().trim() !== mirrorVal.toString().trim()) {
-                    hasError = true;
-                }
-            }
-
-            /* --- попередні правила ----------------------------------- */
-            if (!isFormula && ((!dh && di) || (dh === di))) {
-                hasError = true;
-            }
-
-            /* --- результати перевірок -------------------------------- */
-            if (hasError) {
-                techCell.setBackground('#FFCCCC');
-                additionalBad.push(row);
-            } else {
-                techCell.setBackground(null);
-            }
-        }
-    });
-
-    /* ---------- фінальна агрегація помилок ----------------------- */
-    const totalBad = Array.from(new Set(bad.concat(additionalBad)));
-
-    try {
-        if (totalBad.length) {
-            highlightValidationErrors_cat(crudSheet, totalBad);
-            totalBad.forEach(r => highlightHeaderPairErrors_cat(crudSheet, r));
-            ui.alert('❌ Помилка валідації!', 'Перевірте C, DL та поля DM–GF / P–CJ.', ui.ButtonSet.OK);
-            CatalogLog(
-                OperationType.ADD,
-                StatusType.ERROR,
-                `Validation failed on rows: ${totalBad.join(', ')}`
-            );
-            return;
-        } else {
-            ClearUtil.clearPreviousFormatting(crudSheet, rows, 10)
-        }
-
-        /* ---------- подальший код додавання у «КАТАЛОГ» — без змін --- */
-        const crudHdr = crudSheet.getRange(HEADER_ROW, 1, 1, crudSheet.getLastColumn()).getValues()[0].map(h => h.trim());
-        const resHdr = resultSheet.getRange(HEADER_ROW, 1, 1, resultSheet.getLastColumn()).getValues()[0].map(h => h.trim());
         const idColCrud = crudHdr.indexOf('Артикул');
-        const idColRes = resHdr.indexOf('Артикул');
-
-        if (idColCrud === -1 || idColRes === -1) {
-            ui.alert('Не знайдено колонку «Артикул».');
+        const idColRes  = resHdr.indexOf('Артикул');
+        if (idColCrud<0||idColRes<0) {
+            const msg = '❌ Не знайдено колонку «Артикул».';
+            ui.alert(msg);
+            CatalogLog(OperationType.ADD, StatusType.ERROR, msg);
             return;
         }
 
-        const existingIds = new Set(
+        const existing = new Set(
             resultSheet
-                .getRange(HEADER_ROW + 1, idColRes + 1, resultSheet.getLastRow() - HEADER_ROW)
-                .getValues()
-                .flat()
-                .filter(Boolean)
+                .getRange(cfg.headerRow+1, idColRes+1, resultSheet.getLastRow()-cfg.headerRow)
+                .getValues().flat().filter(Boolean)
         );
 
         const rowsToAdd = [];
-        let skipped = 0;
-
-        rows.forEach(r => {
-            const srcRow = crudSheet.getRange(r, 1, 1, crudHdr.length).getValues()[0];
-            const art = srcRow[idColCrud];
-            if (!art || existingIds.has(art)) {
-                skipped++;
-                return;
+        const skipped   = [];
+        selectedRows.forEach(r => {
+            const rowData = crudSheet.getRange(r, 1,1,crudHdr.length).getValues()[0];
+            const key     = rowData[idColCrud];
+            if (!key || existing.has(key)) {
+                skipped.push(key);
+            } else {
+                rowsToAdd.push({ rowData, key, crudRow: r });
             }
-
-            const out = new Array(resHdr.length).fill('');
-
-            resHdr.forEach((h, i) => {
-                const allowedCols = [...SIMPLE_BLOCKS, {start: DUPLICATE_CHECK_START, end: DUPLICATE_CHECK_END}];
-                const matches = crudHdr
-                    .map((ch, idx) => ({ch, idx}))
-                    .filter(item => item.ch === h && allowedCols.some(b => item.idx + 1 >= b.start && item.idx + 1 <= b.end));
-
-                const occurrence = resHdr.slice(0, i).filter(item => item === h).length;
-                if (matches[occurrence]) {
-                    out[i] = srcRow[matches[occurrence].idx];
-                }
-            });
-
-            rowsToAdd.push(out);
         });
 
         if (!rowsToAdd.length) {
-            ui.alert('Нема що додавати: усі рядки вже існують або поза діапазоном.');
-            CatalogLog(
-                OperationType.ADD,
-                StatusType.SKIPPED,
-                `Nothing added, all ${skipped} skipped`
-            );
+            const msg = `Added 0, Skipped ${skipped.length}`;
+            ui.alert(`⚠️ Нема що додавати.`);
+            CatalogLog(OperationType.ADD, skipped.length?StatusType.SKIPPED:StatusType.SUCCESS, msg);
             return;
         }
 
-        const start = resultSheet.getLastRow() + 1;
-        resultSheet.getRange(start, 1, rowsToAdd.length, resHdr.length).setValues(rowsToAdd);
-        ui.alert(`✅ Додано: ${rowsToAdd.length}. Пропущено: ${skipped}.`);
-        CatalogLog(
-            OperationType.ADD,
-            skipped.length > 0 ? StatusType.SKIPPED : StatusType.SUCCESS,
-            `Added ${rowsToAdd.length}, Skipped ${skipped}`
-        );
-    } catch (e) {
-        CatalogLog(
-            OperationType.ADD,
-            StatusType.ERROR,
-            `Error adding rows: ${e.message}`
-        );
-        throw e;
+        // парсим блоки
+        const blocks = cfg.blockRanges.replace(/[\[\]]/g,'').split(';').map(p=>{
+            const [l,r]=p.split(':'); return [colLetterToNumber(l),colLetterToNumber(r)];
+        });
+
+        try {
+            let nextRow = resultSheet.getLastRow()+1;
+            rowsToAdd.forEach(({rowData, key, crudRow}) => {
+                // собираем пары
+                const pairs = [];
+                crudHdr.forEach((h,i)=>{
+                    if (cfg.ignoredHeaders.includes(h)) return;
+                    const col = i+1;
+                    if (!blocks.some(b=>col>=b[0]&&col<=b[1])) return;
+                    pairs.push([h, rowData[i]]);
+                });
+                // вставляем
+                pairs.forEach(([h,v])=>{
+                    const idx = resHdr.indexOf(h);
+                    if (idx>-1) resultSheet.getRange(nextRow, idx+1).setValue(v);
+                });
+                nextRow++;
+            });
+
+            const msg = `Added ${rowsToAdd.length}, Skipped ${skipped.length}`;
+            ui.alert(`✅ Додано: ${rowsToAdd.length}. Пропущено: ${skipped.length}.`);
+            CatalogLog(OperationType.ADD,
+                skipped.length?StatusType.SKIPPED:StatusType.SUCCESS,
+                msg);
+        } catch (e) {
+            const msg = `Error: ${e.message}`;
+            ui.alert(`❌ Помилка: ${e.message}`);
+            CatalogLog(OperationType.ADD, StatusType.ERROR, msg);
+            throw e;
+        }
     }
+};
+
+function colLetterToNumber(letter) {
+    let num=0; for(let c of letter) num=num*26+(c.charCodeAt(0)-64); return num;
 }
