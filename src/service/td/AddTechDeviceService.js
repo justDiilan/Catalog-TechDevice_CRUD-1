@@ -1,20 +1,4 @@
 const AddTechDeviceService = {
-  /**
-   * Adds rows from CRUD into result sheet, skipping duplicates by key.
-   * @param {number[]} selectedRows
-   * @param {{
-   *   baseRow: number,
-   *   headerRow: number,
-   *   startCol: number,
-   *   maxOffset: number,
-   *   calcSheetName: string,
-   *   resultSheetName: string,
-   *   ignoredHeaders: string[],
-   *   editCol: number,         // K in CRUD (where key lives)
-   *   sourceKeyCol: number     // E in Д пристроїв (where keys are stored)
-   * }} config
-   * @returns {{added: string[], skipped: string[]}}
-   */
   addTechDevices(selectedRows, config) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const ui = SpreadsheetApp.getUi();
@@ -72,7 +56,16 @@ const AddTechDeviceService = {
     const added = [];
     const skipped = [];
 
+    const CHECKBOX_COLS = [4]; // ← заміни на актуальні колонки з чекбоксами (наприклад, D = 4)
+
     selectedRows.forEach(row => {
+      // 🔍 Перевірка чекбоксів у цьому рядку
+      if (!ValidationUtil.areCheckboxesValid(calcSheet, row, CHECKBOX_COLS)) {
+        ValidationUtil.highlightInvalidCheckboxes(calcSheet, row, CHECKBOX_COLS);
+        skipped.push(`(невалідний чекбокс) рядок ${row}`);
+        return;
+      }
+
       const rowData = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
       const deviceName = rowData[calcHeaders.indexOf("Чернетка назва тех пристрій")];
 
@@ -81,7 +74,7 @@ const AddTechDeviceService = {
         return;
       }
 
-      rowsToAdd.push({rowData, deviceName, crudRow: row});
+      rowsToAdd.push({ rowData, deviceName, crudRow: row });
     });
 
     if (!rowsToAdd.length) {
@@ -92,50 +85,50 @@ const AddTechDeviceService = {
     let nextInsertRow = resultSheet.getLastRow() + 1;
 
     try {
-        rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
-            const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
-                calcSheet,
-                crudRow,
-                config.ignoredHeaders,
-                config.headerRow
-            );
+      rowsToAdd.forEach(({ rowData, deviceName, crudRow }) => {
+        const orderedPairs = DataFetchUtil.getFilteredHeaderValuePairsByRow(
+          calcSheet,
+          crudRow,
+          config.ignoredHeaders,
+          config.headerRow
+        );
 
-            Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
-            Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
+        Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
+        Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
 
-            DataFetchUtil.updateCrudRowByPairs({
-                sheet: resultSheet,
-                targetRow: nextInsertRow,
-                headerRowIndex: config.headerRow,
-                startCol: config.startCol,
-                orderedPairs
-            });
-
-            added.push(deviceName);
-            nextInsertRow++;
+        DataFetchUtil.updateCrudRowByPairs({
+          sheet: resultSheet,
+          targetRow: nextInsertRow,
+          headerRowIndex: config.headerRow,
+          startCol: config.startCol,
+          orderedPairs
         });
 
-        Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+        added.push(deviceName);
+        nextInsertRow++;
+      });
+
+      Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+      TechDeviceLog(
+        OperationType.ADD,
+        StatusType.SUCCESS,
+        `Added ${added.length} rows`
+      );
+      if (skipped.length > 0) {
         TechDeviceLog(
-            OperationType.ADD,
-            StatusType.SUCCESS,
-            `Added ${added.length} rows`
+          OperationType.ADD,
+          StatusType.SKIPPED,
+          `Skipped ${skipped.length} rows`
         );
-        if (skipped.length > 0) {
-            TechDeviceLog(
-                OperationType.ADD,
-                StatusType.SKIPPED,
-                `Skipped ${skipped.length} existing devices`
-            );
-        }
-        return { added, skipped };
+      }
+      return { added, skipped };
     } catch (e) {
-        TechDeviceLog(
-            OperationType.ADD,
-            StatusType.ERROR,
-            `Error: ${e.message}`
-        );
-        throw e;
+      TechDeviceLog(
+        OperationType.ADD,
+        StatusType.ERROR,
+        `Error: ${e.message}`
+      );
+      throw e;
     }
   }
 };
