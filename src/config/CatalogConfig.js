@@ -35,37 +35,60 @@ function splitArgsTopLevel(str) {
 function getAddRowCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
     const f    = ss.getRange('ConfigCat!A1').getFormula();
-    const args = splitArgsTopLevel(
-        f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'))
-    );
-    if (args.length < 9) throw new Error('Ожидал 9 аргументов в A1');
+    if (!f.includes('CFG_AddRowCatalog(')) {
+        throw new Error('В ConfigCat!A1 нет CFG_AddRowCatalog');
+    }
 
-    // Разбираем первый аргумент на sheet и range
-    const first = args[0];
-    const [sheetPart, rangePart] = first.split('!');
-    const triggerSheetName  = sheetPart.replace(/^'+|'+$/g,'').trim();
-    const triggerRangeA1    = rangePart.replace(/^'+|'+$/g,'').trim();
+    // Вырезаем всё между скобок
+    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
+    const args = splitArgsTopLevel(body);
+    if (args.length < 9) {
+        throw new Error(`Ожидал 9 аргументов, получил ${args.length}`);
+    }
 
-    // Парсим JSON-массив игнор-заголовков
+    // 1) Разбор первого аргумента: 'Sheet'!A1 or 'Sheet'!A1:B2
+    const [crudRaw, crudRangeRaw] = args[0].split('!');
+    const triggerSheetName = crudRaw.replace(/^['"]+|['"]+$/g,'').trim();
+    const triggerRangeA1   = crudRangeRaw.replace(/^['"]+|['"]+$/g,'').trim();
+
+    // 2) Разбор второго аргумента: 'Result'!C1
+    const [resRaw, resCellRaw] = args[1].split('!');
+    const resultSheetName = resRaw.replace(/^['"]+|['"]+$/g,'').trim();
+    const resultRangeA1   = resCellRaw.replace(/^['"]+|['"]+$/g,'').trim();
+
+    // 3-7) Числовые параметры
+    const headerRow  = Number(args[2]);
+    const baseRow    = Number(args[3]);
+    const maxOffset  = Number(args[4]);
+    const startCol   = Number(args[5]);
+    const triggerCol = Number(args[6]);
+
+    // 8) Блоки диапазонов "[F:N;CM:DI;...]"
+    const blockRanges = args[7].replace(/^"+|"+$/g,'');
+
+    // 9) Игнор-заголовки: JSON-массив со дублированными кавычками внутри
     let rawIgnored = args[8].trim();
+    // убираем внешние кавычки
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
     }
+    // заменяем двойные кавычки "" → одиночная "
     rawIgnored = rawIgnored.replace(/""/g, '"');
     const ignoredHeaders = JSON.parse(rawIgnored);
 
     return {
-        triggerSheetName,          // например, "CRUD КАТАЛОГ"
-        triggerRangeA1,            // например, "D3:H3"
-        resultTriggerCellA1: args[1].replace(/^'+|'+$/g,''),
-        headerRow:           Number(args[2]),
-        baseRow:             Number(args[3]),
-        maxOffset:           Number(args[4]),
-        startCol:            Number(args[5]),
-        triggerCol:          Number(args[6]),
-        blockRanges:         args[7].replace(/^"+|"+$/g,''),
-        ignoredHeaders
+        triggerSheetName,   // "CRUD КАТАЛОГ"
+        triggerRangeA1,     // e.g. "D3:H3" or "D1000"
+        resultSheetName,    // "КАТАЛОГ"
+        resultRangeA1,      // e.g. "D1001"
+        headerRow,          // 1000
+        baseRow,            // 1000
+        maxOffset,          // 5
+        startCol,           // 1
+        triggerCol,         // 4
+        blockRanges,        // "[F:N;CM:DI;...]"
+        ignoredHeaders      // ["Результати та перевірка", ...]
     };
 }
 

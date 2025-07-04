@@ -1,10 +1,19 @@
-// Утилита: проверяет, что e.range лежит в одномерном A1-диапазоне типа "D3:H3"
+/**
+ * Проверяет, лежит ли e.range в triggerRangeA1,
+ * где triggerRangeA1 может быть "D3:H3" или просто "D1000".
+ */
 function _isInRange1D(range, rangeA1) {
-  const [startA1, endA1] = rangeA1.split(':');
   const sheet = range.getSheet();
+  const parts = rangeA1.split(':');
+  // если одиночная ячейка — делаем её же и start и end
+  const startA1 = parts[0].trim();
+  const endA1   = (parts.length === 2 ? parts[1].trim() : startA1);
+
   const start = sheet.getRange(startA1);
   const end   = sheet.getRange(endA1);
-  const r = range.getRow(), c = range.getColumn();
+  const r = range.getRow();
+  const c = range.getColumn();
+
   return (
       r === start.getRow() &&
       c >= start.getColumn() &&
@@ -12,36 +21,86 @@ function _isInRange1D(range, rangeA1) {
   );
 }
 
+/**
+ * Берёт строку вида "1,3:4" и возвращает массив абсолютных номеров строк:
+ *   baseRow=1000, maxOffset=5
+ * "1,3:4" → [1000,1002,1003]
+ */
+function parseRowRangeInput(input, baseRow, maxOffset) {
+  const parts = input.split(',').map(s => s.trim());
+  const out = [];
+  for (let part of parts) {
+    if (part.includes(':')) {
+      let [a,b] = part.split(':').map(Number);
+      for (let i = a; i <= b; i++) {
+        if (i >= 1 && i <= maxOffset) out.push(baseRow + i - 1);
+      }
+    } else {
+      const n = Number(part);
+      if (n >= 1 && n <= maxOffset) out.push(baseRow + n - 1);
+    }
+  }
+  return Array.from(new Set(out));  // убираем дубли
+}
+
 // ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
   const cfg = getAddRowCatalogConfig();
+  Logger.log('onEdit_addRowCatalog ▶ cfg=%s', JSON.stringify(cfg));
   const sh  = e.range.getSheet();
+  const row = e.range.getRow();
+  const col = e.range.getColumn();
+  const a1  = e.range.getA1Notation();
+  Logger.log('onEdit_addRowCatalog ▶ sheet=%s, a1=%s, checked=%s',
+      sh.getName(), a1, e.range.isChecked());
 
-  if (
-      sh.getName() !== cfg.triggerSheetName ||
-      !_isInRange1D(e.range, cfg.triggerRangeA1) ||
-      !e.range.isChecked()
-  ) return;
+  if (sh.getName() !== cfg.triggerSheetName) {
+    Logger.log('SKIP add ▶ wrong sheet');
+    return;
+  }
+  if (!_isInRange1D(e.range, cfg.triggerRangeA1)) {
+    Logger.log('SKIP add ▶ out of trigger range ↪ a1=%s, range=%s',
+        a1, cfg.triggerRangeA1);
+    return;
+  }
+  if (!e.range.isChecked()) {
+    Logger.log('SKIP add ▶ not a checked box');
+    return;
+  }
 
+  Logger.log('PASS add ▶ launching ADD logic');
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Додавання','Додати рядки?','YES_NO') !== ui.Button.YES) {
+  // правильный вызов alert с ButtonSet
+  const resp = ui.alert(
+      'Додавання',
+      'Додати рядки?',
+      ui.ButtonSet.YES_NO
+  );
+  if (resp !== ui.Button.YES) {
+    Logger.log('CANCEL add ▶ user declined');
     e.range.uncheck();
     return;
   }
 
-  const input = ui.prompt(
+  const promptRes = ui.prompt(
       'Які рядки додати?',
       `Введіть номери в діапазон ${cfg.baseRow}:${cfg.baseRow + cfg.maxOffset - 1}`,
       ui.ButtonSet.OK_CANCEL
   );
-  if (input.getSelectedButton() !== ui.Button.OK) {
+  if (promptRes.getSelectedButton() !== ui.Button.OK) {
+    Logger.log('CANCEL add ▶ user canceled prompt');
     e.range.uncheck();
     return;
   }
 
-  const rows = parseRowRangeInput(input.getResponseText(), cfg.baseRow, cfg.maxOffset);
+  const rows = parseRowRangeInput(promptRes.getResponseText(), cfg.baseRow, cfg.maxOffset);
   if (!rows.length) {
-    ui.alert('❌ Неправильний вибір рядків.');
+    Logger.log('ERROR add ▶ invalid row selection');
+    ui.alert(
+        'Помилка',
+        'Неправильний вибір рядків.',
+        ui.ButtonSet.OK
+    );
     e.range.uncheck();
     return;
   }
