@@ -1,4 +1,16 @@
 /**
+ * @param {string} raw "'Sheet'!A1"
+ * @returns {{sheetName:string, cellA1:string}}
+ */
+function _parseTriggerCell(raw) {
+  const [s, c] = raw.split('!');
+  return {
+    sheetName: s.replace(/^['"]+|['"]+$/g,'').trim(),
+    cellA1:    c.replace(/^['"]+|['"]+$/g,'').trim()
+  };
+}
+
+/**
  * Проверяет, лежит ли e.range в triggerRangeA1,
  * где triggerRangeA1 может быть "D3:H3" или просто "D1000".
  */
@@ -115,41 +127,74 @@ function onEdit_addRowCatalog(e) {
 // ===== EDIT ROWS =====
 function onEdit_checkBoxCatalog(e) {
   const cfg = getEditCatalogConfig();
-  const sh  = e.range.getSheet();
+  Logger.log('onEdit_checkBoxCatalog ▶ cfg=%s', JSON.stringify(cfg));
 
-  if (
-      sh.getName() !== cfg.triggerSheetName ||
-      e.range.getA1Notation() !== cfg.triggerCellA1 ||
-      !e.range.isChecked()
-  ) return;
+  const sh   = e.range.getSheet();
+  const a1   = e.range.getA1Notation();
+  const ok   = e.range.isChecked();
+  Logger.log('onEdit_checkBoxCatalog ▶ sheet=%s, a1=%s, checked=%s',
+      sh.getName(), a1, ok);
 
+  // 1) Лист
+  if (sh.getName() !== cfg.triggerSheetName) {
+    Logger.log('SKIP edit ▶ wrong sheet ↪ got="%s", need="%s"',
+        sh.getName(), cfg.triggerSheetName);
+    return;
+  }
+  // 2) Ячейка-триггер
+  if (a1 !== cfg.triggerCellA1) {
+    Logger.log('SKIP edit ▶ wrong cell ↪ got="%s", need="%s"',
+        a1, cfg.triggerCellA1);
+    return;
+  }
+  // 3) Галочка
+  if (!ok) {
+    Logger.log('SKIP edit ▶ not a checked box');
+    return;
+  }
+
+  Logger.log('PASS edit ▶ launching EDIT logic');
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Редагування','Перенести зміни?','YES_NO') !== ui.Button.YES) {
+
+  const resp = ui.alert(
+      'Редагування',
+      `Перенести зміни до '${cfg.resultSheetName}'?`,
+      ui.ButtonSet.YES_NO
+  );
+  if (resp !== ui.Button.YES) {
+    Logger.log('CANCEL edit ▶ user declined');
     e.range.uncheck();
     return;
   }
 
-  const prompt = ui.prompt(
+  const promptRes = ui.prompt(
       'Які рядки редагувати?',
       `Введіть номери в діапазон ${cfg.keyRows}`,
       ui.ButtonSet.OK_CANCEL
   );
-  if (prompt.getSelectedButton() !== ui.Button.OK) {
+  if (promptRes.getSelectedButton() !== ui.Button.OK) {
+    Logger.log('CANCEL edit ▶ user canceled prompt');
     e.range.uncheck();
     return;
   }
 
-  // cfg.keyRows — строка "1005:1009"
+  // Преобразуем ввод в массив строк
   const [start, end] = cfg.keyRows.split(':').map(Number);
-  const rows = parseRowRangeInput(prompt.getResponseText(), start, end - start + 1);
+  const rows = parseRowRangeInput(promptRes.getResponseText(), start, end - start + 1);
+  Logger.log('onEdit_checkBoxCatalog ▶ parsed rows=%s', rows);
+
   if (!rows.length) {
-    ui.alert('❌ Неправильний вибір рядків.');
+    Logger.log('ERROR edit ▶ invalid row selection');
+    ui.alert('Помилка', 'Неправильний вибір рядків.', ui.ButtonSet.OK);
     e.range.uncheck();
     return;
   }
 
   try {
     UpdateCatalogService.updateRows(rows, cfg);
+    Logger.log('SUCCESS edit ▶ updateRows completed');
+  } catch (err) {
+    Logger.log('ERROR edit ▶ %s', err.message);
   } finally {
     e.range.uncheck();
   }
@@ -181,24 +226,52 @@ function onEdit_inputIdCatalog(e) {
 // ===== DELETE ROW =====
 function onEdit_deleteCatalogRow(e) {
   const cfg = getDeleteCatalogConfig();
-  const sh  = e.range.getSheet();
+  Logger.log('onEdit_deleteCatalogRow ▶ cfg=%s', JSON.stringify(cfg));
 
-  if (
-      sh.getName() !== cfg.triggerSheetName ||
-      e.range.getA1Notation() !== cfg.triggerCellA1 ||
-      !e.range.isChecked()
-  ) return;
+  const sh   = e.range.getSheet();
+  const a1   = e.range.getA1Notation();
+  const ok   = e.range.isChecked();
+  Logger.log('onEdit_deleteCatalogRow ▶ sheet=%s, a1=%s, checked=%s',
+      sh.getName(), a1, ok);
 
+  // 1) Лист
+  if (sh.getName() !== cfg.triggerSheetName) {
+    Logger.log('SKIP delete ▶ wrong sheet ↪ got="%s", need="%s"',
+        sh.getName(), cfg.triggerSheetName);
+    return;
+  }
+  // 2) Ячейка-триггер
+  if (a1 !== cfg.triggerCellA1) {
+    Logger.log('SKIP delete ▶ wrong cell ↪ got="%s", need="%s"',
+        a1, cfg.triggerCellA1);
+    return;
+  }
+  // 3) Галочка
+  if (!ok) {
+    Logger.log('SKIP delete ▶ not a checked box');
+    return;
+  }
+
+  Logger.log('PASS delete ▶ launching DELETE logic');
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Видалити рядок?','Ви впевнені?','YES_NO') !== ui.Button.YES) {
+
+  const resp = ui.alert(
+      'Видалити рядок?',
+      `Пристрій буде видалено з '${cfg.resultSheetName}'. Продовжити?`,
+      ui.ButtonSet.YES_NO
+  );
+  if (resp !== ui.Button.YES) {
+    Logger.log('CANCEL delete ▶ user declined');
     e.range.uncheck();
     return;
   }
 
   try {
     DeleteCatalogService.deleteRow(cfg);
+    Logger.log('SUCCESS delete ▶ deleteRow completed');
+  } catch (err) {
+    Logger.log('ERROR delete ▶ %s', err.message);
   } finally {
-    // сбрасываем чек-бокс внутри сервиса, но на всякий случай:
     e.range.uncheck();
   }
 }
