@@ -1,28 +1,43 @@
 const ValidationUtil = {
-  /**
-   * Підсвічує всі клітинки, де чекбокс має невалідне значення (не TRUE і не FALSE).
-   * Це включає пусті, текстові, числові чи інші типи значень.
-   */
-  highlightInvalidCheckboxes(sheet, rowIndex, checkboxCols) {
-    const bgColor = "#d33682"; // 
+  highlightInvalidCheckboxes(sheet, rowIndex, headerRowIndex) {
+    const bgColor = "#d33682";
+    const lastCol = sheet.getLastColumn();
+    const headers = sheet.getRange(headerRowIndex, 1, 1, lastCol).getValues()[0];
 
-    checkboxCols.forEach(col => {
+    // 🟢 Список колонок, які точно є чекбоксами
+    const forceCheckboxCols = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+
+    for (let col = 1; col <= lastCol; col++) {
       const cell = sheet.getRange(rowIndex, col);
       const val = cell.getValue();
-      if (val !== true && val !== false) {
+
+      const isLikelyCheckbox =
+        typeof val === "boolean" ||
+        forceCheckboxCols.includes(col); // ручне визначення
+
+      if (isLikelyCheckbox && val !== true && val !== false) {
         cell.setBackground(bgColor);
       }
-    });
+    }
   },
 
-  /**
-   * Перевіряє, чи всі чекбокси вказаних колонок мають значення true або false.
-   * Повертає false, якщо хоча б одне значення інше (наприклад, текст, число, порожнє).
-   */
-  areCheckboxesValid(sheet, rowIndex, checkboxCols) {
-    return checkboxCols.every(col => {
+  areCheckboxesValid(sheet, rowIndex, headerRowIndex) {
+    const lastCol = sheet.getLastColumn();
+    const headers = sheet.getRange(headerRowIndex, 1, 1, lastCol).getValues()[0];
+
+    const forceCheckboxCols = [20, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+
+    for (let col = 1; col <= lastCol; col++) {
       const val = sheet.getRange(rowIndex, col).getValue();
-      return val === true || val === false;
-    });
+
+      const isLikelyCheckbox =
+        typeof val === "boolean" ||
+        forceCheckboxCols.includes(col);
+
+      if (isLikelyCheckbox && val !== true && val !== false) {
+        return false;
+      }
+    }
+    return true;
   }
 };
