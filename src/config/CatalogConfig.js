@@ -13,7 +13,7 @@ function _parseTrigger(arg) {
 
 function getAddRowCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('Config!A1').getFormula();
+    const f    = ss.getRange('ConfigCat!A1').getFormula();
     const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
         .split(';').map(s=>s.trim());
     if (args.length < 9) throw new Error('Ожидал 9 аргументов в A1');
@@ -32,7 +32,7 @@ function getAddRowCatalogConfig() {
 
 function getEditCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('Config!A2').getFormula();
+    const f    = ss.getRange('ConfigCat!A2').getFormula();
     const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
         .split(';').map(s=>s.trim());
     if (args.length < 7) throw new Error('Ожидал 7 аргументов в A2');
@@ -51,7 +51,7 @@ function getEditCatalogConfig() {
 
 function getInputIdCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('Config!A3').getFormula();
+    const f    = ss.getRange('ConfigCat!A3').getFormula();
     const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
         .split(';').map(s=>s.trim());
     if (args.length < 7) throw new Error('Ожидал 7 аргументов в A3');
@@ -68,7 +68,7 @@ function getInputIdCatalogConfig() {
 
 function getDeleteCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('Config!A4').getFormula();
+    const f    = ss.getRange('ConfigCat!A4').getFormula();
     const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
         .split(';').map(s=>s.trim());
     if (args.length < 2) throw new Error('Ожидал 2 аргумента в A4');
