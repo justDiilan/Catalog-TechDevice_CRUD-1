@@ -26,17 +26,24 @@ const AddTechDeviceService = {
     );
 
     // ✅ Validation on column C
+    Logger.log("🔍 Початок валідації на колонці C");
     const validationValues = calcSheet
       .getRange(`C${config.baseRow}:C${config.baseRow + config.maxOffset - 1}`)
       .getValues()
       .flat();
+
+    Logger.log("✅ Отримано значення для валідації: " + JSON.stringify(validationValues));
+    Logger.log("🔢 Обрані рядки: " + selectedRows);
 
     const invalidIndices = selectedRows.filter(row => {
       const rel = row - config.baseRow;
       return validationValues[rel] === false;
     });
 
+    Logger.log("❗️ Невалідні індекси: " + invalidIndices);
+
     if (invalidIndices.length) {
+      Logger.log("⛔️ Валідація не пройдена. Підсвічуємо помилки.");
       highlightValidationErrors(calcSheet, invalidIndices);
       invalidIndices.forEach(idx => highlightHeaderPairErrors(calcSheet, idx));
       ui.alert(
@@ -46,8 +53,9 @@ const AddTechDeviceService = {
       );
       return;
     } else {
+      Logger.log("✅ Усі рядки пройшли валідацію. Очищуємо попереднє форматування.");
       const startCol = SpreadsheetUtil.columnLetterToNumber('O');
-      Logger.log(`Column 'O' number is: ${startCol}`);
+      Logger.log(`📌 Колонка 'O' має індекс: ${startCol}`);
       ClearUtil.clearPreviousFormatting(calcSheet, selectedRows, startCol);
     }
 
@@ -79,6 +87,7 @@ const AddTechDeviceService = {
     });
 
     if (!rowsToAdd.length) {
+      Logger.log("⚠️ Усі рядки були пропущені (дублі або невалідні).");
       ui.alert("Усі рядки були пропущені: або поза діапазоном, або вже існують у 'Д пристроїв'.");
       return;
     }
@@ -94,8 +103,8 @@ const AddTechDeviceService = {
           config.headerRow
         );
 
-        Logger.log(`➕ Adding device '${deviceName}' from CRUD row ${crudRow} → result row ${nextInsertRow}`);
-        Logger.log("📄 Key-Value Pairs:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
+        Logger.log(`➕ Додаємо пристрій '${deviceName}' з CRUD рядка ${crudRow} → результатний рядок ${nextInsertRow}`);
+        Logger.log("📄 Пара ключ-значення:\n" + orderedPairs.map(([h, v]) => `  ${h}: ${v}`).join("\n"));
 
         DataFetchUtil.updateCrudRowByPairs({
           sheet: resultSheet,
@@ -109,7 +118,7 @@ const AddTechDeviceService = {
         nextInsertRow++;
       });
 
-      Logger.log(`🏁 Finished addTechDevices: Added ${added.length}, Skipped ${skipped.length}`);
+      Logger.log(`🏁 Завершено додавання пристроїв: додано ${added.length}, пропущено ${skipped.length}`);
       TechDeviceLog(
         OperationType.ADD,
         StatusType.SUCCESS,
@@ -121,11 +130,12 @@ const AddTechDeviceService = {
           StatusType.SKIPPED,
           `Skipped ${skipped.length} devices: ${skipped.join(", ")}`
         );
-        Logger.log(`Skipped devices due to duplication: ${skippedDetails.join(", ")}`);
+        Logger.log(`❕ Пропущені пристрої: ${skippedDetails.join(", ")}`);
       }
 
       return { added, skipped };
     } catch (e) {
+      Logger.log(`❌ Помилка при додаванні пристроїв: ${e.message}`);
       TechDeviceLog(
         OperationType.ADD,
         StatusType.ERROR,
