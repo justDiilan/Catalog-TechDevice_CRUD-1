@@ -28,6 +28,8 @@ function initTriggers() {
 
     createDeleteTechDeviceTrigger(spreadsheet, summary);
 
+    createDeleteCatalogRow(spreadsheet, summary);
+
     return summary;
 }
 
@@ -130,4 +132,13 @@ function createinputIdCatalog(spreadsheet, summary) {
     summary.push(msg);
 }
 
-
+function createDeleteCatalogRow(spreadsheet, summary) {
+    const triggerName = "onEdit_deleteCatalogRow";
+    ScriptApp.newTrigger(triggerName)
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
+}

@@ -35,32 +35,37 @@ function splitArgsTopLevel(str) {
 function getAddRowCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
     const f    = ss.getRange('ConfigCat!A1').getFormula();
-    const body = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
-    const args = splitArgsTopLevel(body);
+    const args = splitArgsTopLevel(
+        f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'))
+    );
     if (args.length < 9) throw new Error('Ожидал 9 аргументов в A1');
 
-    // последний аргумент: JSON-массив, но с дублированными кавычками внутри
+    // Разбираем первый аргумент на sheet и range
+    const first = args[0];
+    const [sheetPart, rangePart] = first.split('!');
+    const triggerSheetName  = sheetPart.replace(/^'+|'+$/g,'').trim();
+    const triggerRangeA1    = rangePart.replace(/^'+|'+$/g,'').trim();
+
+    // Парсим JSON-массив игнор-заголовков
     let rawIgnored = args[8].trim();
-    // убираем внешние кавычки
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
     }
-    // заменяем двойные кавычки "" → единственную "
     rawIgnored = rawIgnored.replace(/""/g, '"');
-    // теперь парсим
     const ignoredHeaders = JSON.parse(rawIgnored);
 
     return {
-        triggerRangeA1:      args[0].replace(/^'+|'+$/g,''),      // 'CRUD КАТАЛОГ'!D3:H3
-        resultTriggerCellA1: args[1].replace(/^'+|'+$/g,''),      // 'КАТАЛОГ'!D1000
+        triggerSheetName,          // например, "CRUD КАТАЛОГ"
+        triggerRangeA1,            // например, "D3:H3"
+        resultTriggerCellA1: args[1].replace(/^'+|'+$/g,''),
         headerRow:           Number(args[2]),
         baseRow:             Number(args[3]),
         maxOffset:           Number(args[4]),
         startCol:            Number(args[5]),
         triggerCol:          Number(args[6]),
-        blockRanges:         args[7].replace(/^"+|"+$/g,''),      // "[F:N;…]"
-        ignoredHeaders                                      // чистый массив
+        blockRanges:         args[7].replace(/^"+|"+$/g,''),
+        ignoredHeaders
     };
 }
 

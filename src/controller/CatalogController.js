@@ -1,52 +1,145 @@
+// Утилита: проверяет, что e.range лежит в одномерном A1-диапазоне типа "D3:H3"
+function _isInRange1D(range, rangeA1) {
+  const [startA1, endA1] = rangeA1.split(':');
+  const sheet = range.getSheet();
+  const start = sheet.getRange(startA1);
+  const end   = sheet.getRange(endA1);
+  const r = range.getRow(), c = range.getColumn();
+  return (
+      r === start.getRow() &&
+      c >= start.getColumn() &&
+      c <= end.getColumn()
+  );
+}
+
+// ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
   const cfg = getAddRowCatalogConfig();
-  const sh  = e.range.getSheet(), a1 = e.range.getA1Notation();
+  const sh  = e.range.getSheet();
+
   if (
-      !(cfg.triggerRangeA1.includes(':')
-          ? sh.getName()+'!'+a1 >= cfg.triggerRangeA1.split(':')[0]
-          : sh.getName()+'!'+a1 === cfg.triggerRangeA1) ||
+      sh.getName() !== cfg.triggerSheetName ||
+      !_isInRange1D(e.range, cfg.triggerRangeA1) ||
       !e.range.isChecked()
   ) return;
+
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Додавання','Додати рядки?','YES_NO')!==ui.Button.YES) {
-    e.range.uncheck(); return;
+  if (ui.alert('Додавання','Додати рядки?','YES_NO') !== ui.Button.YES) {
+    e.range.uncheck();
+    return;
   }
-  const rows = parseRowRangeInput(ui.prompt('Вкажіть','1,3:4','OK_CANCEL').getResponseText(),
-      cfg.baseRow, cfg.maxOffset);
-  AddCatalogService.addRows(rows, cfg);
-  e.range.uncheck();
+
+  const input = ui.prompt(
+      'Які рядки додати?',
+      `Введіть номери в діапазон ${cfg.baseRow}:${cfg.baseRow + cfg.maxOffset - 1}`,
+      ui.ButtonSet.OK_CANCEL
+  );
+  if (input.getSelectedButton() !== ui.Button.OK) {
+    e.range.uncheck();
+    return;
+  }
+
+  const rows = parseRowRangeInput(input.getResponseText(), cfg.baseRow, cfg.maxOffset);
+  if (!rows.length) {
+    ui.alert('❌ Неправильний вибір рядків.');
+    e.range.uncheck();
+    return;
+  }
+
+  try {
+    AddCatalogService.addRows(rows, cfg);
+  } finally {
+    e.range.uncheck();
+  }
 }
 
+// ===== EDIT ROWS =====
 function onEdit_checkBoxCatalog(e) {
   const cfg = getEditCatalogConfig();
-  const sh  = e.range.getSheet(), a1 = e.range.getA1Notation();
-  if (sh.getName()!==cfg.triggerSheetName||a1!==cfg.triggerCellA1||!e.range.isChecked())
-    return;
+  const sh  = e.range.getSheet();
+
+  if (
+      sh.getName() !== cfg.triggerSheetName ||
+      e.range.getA1Notation() !== cfg.triggerCellA1 ||
+      !e.range.isChecked()
+  ) return;
+
   const ui = SpreadsheetApp.getUi();
-  if (ui.alert('Редагування','Оновити?','YES_NO')!==ui.Button.YES) {
-    e.range.uncheck(); return;
+  if (ui.alert('Редагування','Перенести зміни?','YES_NO') !== ui.Button.YES) {
+    e.range.uncheck();
+    return;
   }
-  const rows = parseRowRangeInput(ui.prompt('Рядки','1,3:5','OK_CANCEL').getResponseText(),
-      Number(cfg.keyRows.split(':')[0]),
-      cfg.keyRows.split(':').length);
-  UpdateCatalogService.updateRows(rows, cfg);
-  e.range.uncheck();
+
+  const prompt = ui.prompt(
+      'Які рядки редагувати?',
+      `Введіть номери в діапазон ${cfg.keyRows}`,
+      ui.ButtonSet.OK_CANCEL
+  );
+  if (prompt.getSelectedButton() !== ui.Button.OK) {
+    e.range.uncheck();
+    return;
+  }
+
+  // cfg.keyRows — строка "1005:1009"
+  const [start, end] = cfg.keyRows.split(':').map(Number);
+  const rows = parseRowRangeInput(prompt.getResponseText(), start, end - start + 1);
+  if (!rows.length) {
+    ui.alert('❌ Неправильний вибір рядків.');
+    e.range.uncheck();
+    return;
+  }
+
+  try {
+    UpdateCatalogService.updateRows(rows, cfg);
+  } finally {
+    e.range.uncheck();
+  }
 }
 
+// ===== INPUT ID =====
 function onEdit_inputIdCatalog(e) {
   const cfg = getInputIdCatalogConfig();
-  const sh  = e.range.getSheet(), a1 = e.range.getA1Notation();
-  if (sh.getName()!==cfg.sourceSheetName||a1!==cfg.targetRowsRange.split(':')[0]||!e.range.isChecked())
-    return;
-  InputIdCatalogService.handle(e, cfg);
-  e.range.uncheck();
+  const sh  = e.range.getSheet();
+  const r   = e.range.getRow();
+  const c   = e.range.getColumn();
+
+  // cfg.sourceSheetName, cfg.targetRowsRange = "1005:1009", cfg.triggerCol
+  const validRows = cfg.targetRowsRange.split(':').map(Number);
+  if (
+      sh.getName() !== cfg.sourceSheetName ||
+      !validRows.includes(r) ||
+      c !== cfg.triggerCol ||
+      !e.range.isChecked()
+  ) return;
+
+  try {
+    InputIdCatalogService.handle(e, cfg);
+  } finally {
+    e.range.uncheck();
+  }
 }
 
+// ===== DELETE ROW =====
 function onEdit_deleteCatalogRow(e) {
   const cfg = getDeleteCatalogConfig();
-  const sh  = e.range.getSheet(), a1 = e.range.getA1Notation();
-  if (sh.getName()!==cfg.triggerSheetName||a1!==cfg.triggerCellA1||!e.range.isChecked())
+  const sh  = e.range.getSheet();
+
+  if (
+      sh.getName() !== cfg.triggerSheetName ||
+      e.range.getA1Notation() !== cfg.triggerCellA1 ||
+      !e.range.isChecked()
+  ) return;
+
+  const ui = SpreadsheetApp.getUi();
+  if (ui.alert('Видалити рядок?','Ви впевнені?','YES_NO') !== ui.Button.YES) {
+    e.range.uncheck();
     return;
-  DeleteCatalogService.deleteRow(cfg);
-  e.range.uncheck();
+  }
+
+  try {
+    DeleteCatalogService.deleteRow(cfg);
+  } finally {
+    // сбрасываем чек-бокс внутри сервиса, но на всякий случай:
+    e.range.uncheck();
+  }
 }
