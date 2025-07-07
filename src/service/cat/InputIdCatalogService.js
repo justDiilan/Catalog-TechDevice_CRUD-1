@@ -35,7 +35,7 @@ const InputIdCatalogService = {
 
         // записываем артикул туда же
         catalog.getRange(dest, cfg.idColResult).setValue(key);
-        ui.alert(`✅ Артикул підставлений у рядок ${destRow}.`);
-        CatalogLog(OperationType.UPDATE, StatusType.SUCCESS, `Key ${key} → row ${destRow}`);
+        ui.alert(`✅ Артикул підставлений у рядок ${dest}.`);
+        CatalogLog(OperationType.UPDATE, StatusType.SUCCESS, `Key ${key} → row ${dest}`);
     }
 };
