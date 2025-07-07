@@ -152,8 +152,8 @@ function getInputIdCatalogConfig() {
     // Извлекаем всё между скобок и разбиваем на аргументы
     const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
     const args = splitArgsTopLevel(body);
-    if (args.length < 7) {
-        throw new Error(`Ожидал 7 аргументов в A3, получил ${args.length}`);
+    if (args.length < 8) {
+        throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
     }
 
     // 1) sheetName
@@ -164,12 +164,13 @@ function getInputIdCatalogConfig() {
     const targetRowsRange = args[2].replace(/^"+|"+$/g,'');
     // 4) triggerCol
     const triggerCol = Number(args[3]);
+    const idCol = Number(args[4]);
     // 5) blockRanges (оставляем строкой)
-    const blockRanges = args[4].replace(/^"+|"+$/g,'');
+    const blockRanges = args[5].replace(/^"+|"+$/g,'');
     // 6) ignoreColsRanges (оставляем строкой)
-    const ignoreColsRanges = args[5].replace(/^"+|"+$/g,'');
+    const ignoreColsRanges = args[6].replace(/^"+|"+$/g,'');
     // 7) ignoredHeaders — JSON-массив, но с дублированными кавычками внутри
-    let rawIgnored = args[6].trim();
+    let rawIgnored = args[7].trim();
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
@@ -182,6 +183,7 @@ function getInputIdCatalogConfig() {
         resultSheetName,
         targetRowsRange,
         triggerCol,
+        idCol,
         blockRanges,
         ignoreColsRanges,
         ignoredHeaders
