@@ -164,13 +164,14 @@ function getInputIdCatalogConfig() {
     const targetRowsRange = args[2].replace(/^"+|"+$/g,'');
     // 4) triggerCol
     const triggerCol = Number(args[3]);
-    const idCol = Number(args[4]);
+    const idColSource = Number(args[4]);
+    const idColResult = Number(args[5]);
     // 5) blockRanges (оставляем строкой)
-    const blockRanges = args[5].replace(/^"+|"+$/g,'');
+    const blockRanges = args[6].replace(/^"+|"+$/g,'');
     // 6) ignoreColsRanges (оставляем строкой)
-    const ignoreColsRanges = args[6].replace(/^"+|"+$/g,'');
+    const ignoreColsRanges = args[7].replace(/^"+|"+$/g,'');
     // 7) ignoredHeaders — JSON-массив, но с дублированными кавычками внутри
-    let rawIgnored = args[7].trim();
+    let rawIgnored = args[8].trim();
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
@@ -183,7 +184,8 @@ function getInputIdCatalogConfig() {
         resultSheetName,
         targetRowsRange,
         triggerCol,
-        idCol,
+        idColSource,
+        idColResult,
         blockRanges,
         ignoreColsRanges,
         ignoredHeaders

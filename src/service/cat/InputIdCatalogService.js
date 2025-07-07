@@ -15,26 +15,26 @@ const InputIdCatalogService = {
         }
 
         const row = e.range.getRow();
-        const key = crud.getRange(row, cfg.idCol).getValue().toString().trim();
+        const key = crud.getRange(row, cfg.idColSource).getValue().toString().trim();
         if (!key) {
             ui.alert('❌ Порожній артикул у вибраному рядку.');
             return;
         }
-        Logger.log(`InputIdCatalog ▶ ключ="${key}" з рядка ${row}, колонка ${cfg.idCol}`);
+        Logger.log(`InputIdCatalog ▶ ключ="${key}" з рядка ${row}, колонка ${cfg.idColSource}`);
 
-        // ищем эту строку в каталоге
-        const destRow = DataSearchUtil.findRowByValueInColumn(
-            catalog, key, cfg.idCol
+        // ищем в Каталоге по правильной колонке
+        const dest = DataSearchUtil.findRowByValueInColumn(
+            catalog, key, cfg.idColResult
         );
-        Logger.log(`InputIdCatalog ▶ знайдений рядок в каталозі: ${destRow}`);
+        Logger.log(`InputIdCatalog ▶ знайдений рядок в каталозі: ${dest}`);
 
-        if (!destRow) {
-            ui.alert(`❌ Артикул "${key}" не знайдено в листі "${cfg.resultSheetName}".`);
+        if (!dest) {
+            ui.alert(`❌ Артикул "${key}" не знайдено у '${cfg.resultSheetName}' (col ${cfg.idColResult}).`);
             return;
         }
 
         // записываем артикул туда же
-        catalog.getRange(destRow, cfg.idCol).setValue(key);
+        catalog.getRange(dest, cfg.idColResult).setValue(key);
         ui.alert(`✅ Артикул підставлений у рядок ${destRow}.`);
         CatalogLog(OperationType.UPDATE, StatusType.SUCCESS, `Key ${key} → row ${destRow}`);
     }
