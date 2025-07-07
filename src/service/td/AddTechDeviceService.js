@@ -25,18 +25,15 @@ const AddTechDeviceService = {
         .filter(Boolean)
     );
 
-    Logger.log("📥 Обрані рядки для додавання: " + selectedRows);
-    Logger.log("📑 Колонки заголовків (Calc): " + calcHeaders.join(", "));
-    Logger.log("📑 Колонки заголовків (Result): " + resultHeaders.join(", "));
-    Logger.log("📋 Вже існуючі назви пристроїв (result sheet): " + JSON.stringify([...existingNames]));
-
     // ✅ Validation on column C
     Logger.log("🔍 Початок валідації на колонці C");
     const validationValues = calcSheet
       .getRange(`C${config.baseRow}:C${config.baseRow + config.maxOffset - 1}`)
       .getValues()
       .flat();
+
     Logger.log("✅ Отримано значення для валідації: " + JSON.stringify(validationValues));
+    Logger.log("🔢 Обрані рядки: " + selectedRows);
 
     const invalidIndices = selectedRows.filter(row => {
       const rel = row - config.baseRow;
@@ -69,35 +66,23 @@ const AddTechDeviceService = {
     const skippedDetails = [];
 
     selectedRows.forEach(row => {
-      Logger.log(`🔽 Перевірка CRUD рядка: ${row}`);
+      // 🔍 Автоматична перевірка ВСІХ чекбоксів у цьому рядку
+      if (!ValidationUtil.areCheckboxesValid(calcSheet, row)) {
+        ValidationUtil.highlightInvalidCheckboxes(calcSheet, row);
+        skipped.push(`(невалідний чекбокс) рядок ${row}`);
+        skippedDetails.push(`Row ${row} skipped due to invalid checkboxes`);
+        return;
+      }
+
       const rowData = calcSheet.getRange(row, 1, 1, calcHeaders.length).getValues()[0];
       const deviceName = rowData[calcHeaders.indexOf("Чернетка назва тех пристрій")];
 
-      Logger.log(`📛 Назва пристрою: "${deviceName}"`);
-
-      if (!ValidationUtil.areCheckboxesValid(calcSheet, row)) {
-        Logger.log(`⚠️ Невалідні чекбокси у рядку ${row}`);
-        ValidationUtil.highlightInvalidCheckboxes(calcSheet, row);
-        skipped.push(`(невалідний чекбокс) рядок ${row}`);
-        skippedDetails.push(`❌ Row ${row}: invalid checkboxes`);
-        return;
-      }
-
-      if (!deviceName || typeof deviceName !== 'string') {
-        Logger.log(`⚠️ Відсутня або некоректна назва пристрою в рядку ${row}`);
-        skipped.push(`(немає назви) рядок ${row}`);
-        skippedDetails.push(`❌ Row ${row}: missing or invalid device name`);
-        return;
-      }
-
       if (existingNames.has(deviceName)) {
-        Logger.log(`🔁 Назва '${deviceName}' вже існує. Пропуск.`);
         skipped.push(deviceName);
-        skippedDetails.push(`⚠️ '${deviceName}' вже є у 'Д пристроїв'`);
+        skippedDetails.push(`Device '${deviceName}' already exists in 'Д пристроїв'`);
         return;
       }
 
-      Logger.log(`✅ Додаємо до черги: '${deviceName}'`);
       rowsToAdd.push({ rowData, deviceName, crudRow: row });
     });
 
@@ -133,19 +118,29 @@ const AddTechDeviceService = {
         nextInsertRow++;
       });
 
-      Logger.log(`🏁 Завершено додавання: додано ${added.length}, пропущено ${skipped.length}`);
-      Logger.log(`📦 Додано: ${added.join(", ")}`);
-      Logger.log(`🚫 Пропущено: ${skippedDetails.join(", ")}`);
-
-      TechDeviceLog(OperationType.ADD, StatusType.SUCCESS, `Added ${added.length} rows: ${added.join(", ")}`);
+      Logger.log(`🏁 Завершено додавання пристроїв: додано ${added.length}, пропущено ${skipped.length}`);
+      TechDeviceLog(
+        OperationType.ADD,
+        StatusType.SUCCESS,
+        `Added ${added.length} rows: ${added.join(", ")}`
+      );
       if (skipped.length > 0) {
-        TechDeviceLog(OperationType.ADD, StatusType.SKIPPED, `Skipped ${skipped.length} devices: ${skipped.join(", ")}`);
+        TechDeviceLog(
+          OperationType.ADD,
+          StatusType.SKIPPED,
+          `Skipped ${skipped.length} devices: ${skipped.join(", ")}`
+        );
+        Logger.log(`❕ Пропущені пристрої: ${skippedDetails.join(", ")}`);
       }
 
       return { added, skipped };
     } catch (e) {
       Logger.log(`❌ Помилка при додаванні пристроїв: ${e.message}`);
-      TechDeviceLog(OperationType.ADD, StatusType.ERROR, `Error: ${e.message}`);
+      TechDeviceLog(
+        OperationType.ADD,
+        StatusType.ERROR,
+        `Error: ${e.message}`
+      );
       throw e;
     }
   }
