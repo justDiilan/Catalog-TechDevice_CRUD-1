@@ -34,6 +34,7 @@ function CFG_AddRowCatalog(triggerRangeA1,
  * @param {number}     headerRow           5
  * @param {number}     startCol            6
  * @param {number}     maxOffset           5
+ * @param {number}     destStartCol        3
  * @param {string}     ignoredHeadersJson  "[\"Результати та перевірка\",\"Хар-ки пристроїв\"]"
  * @return {string}                        "OK"
  */
@@ -45,6 +46,7 @@ function CFG_EditCatalog(triggerCellA1,
                          headerRow,
                          startCol,
                          maxOffset,
+                         destStartCol,
                          ignoredHeadersJson) {
   return "OK";
 }

@@ -112,9 +112,10 @@ function getEditCatalogConfig() {
     const headerRow       = Number(args[5]);                    // 5
     const startCol        = Number(args[6]);                    // 1
     const maxOffset       = Number(args[7]);                    // 5
+    const destStartCol   = Number(args[8]);                     // 3
 
     // Парсим ignoredHeaders
-    let raw = args[8].trim();
+    let raw = args[9].trim();
     if ((raw.startsWith('"') && raw.endsWith('"')) ||
         (raw.startsWith("'") && raw.endsWith("'"))) {
         raw = raw.slice(1,-1);
@@ -132,6 +133,7 @@ function getEditCatalogConfig() {
         headerRow,                            // 5
         startCol,                             // 1
         maxOffset,                            // 5
+        destStartCol,                         // 3
         ignoredHeaders                        // [...]
     };
 }

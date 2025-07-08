@@ -44,12 +44,12 @@ const UpdateCatalogService = {
             // копируем столбцы от startCol до конца из CRUD
             const firstCol = cfg.startCol;      // обычно 6, если хотите F
             const lastCol  = crud.getLastColumn();
-            const width    = lastCol - firstCol + 1;
-            const vals     = crud.getRange(crudRow, firstCol, 1, width).getValues();
+            const width       = crud.getLastColumn() - cfg.startCol + 1;
+            const values      = crud.getRange(crudRow, cfg.startCol, 1, width).getValues();
 
             result
-                .getRange(destRow, firstCol, 1, width)
-                .setValues(vals);
+                .getRange(destRow, cfg.destStartCol, 1, width)
+                .setValues(values);
 
             updated++;
             Logger.log('   ✔️ Updated %d', destRow);
