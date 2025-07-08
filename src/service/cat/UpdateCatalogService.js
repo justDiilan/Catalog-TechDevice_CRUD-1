@@ -1,59 +1,63 @@
 const UpdateCatalogService = {
-    updateRows(selectedRows, cfg) {
-        const ss     = SpreadsheetApp.getActiveSpreadsheet();
-        const ui     = SpreadsheetApp.getUi();
-        const crud   = ss.getSheetByName(cfg.triggerSheetName);
-        const result = ss.getSheetByName(cfg.resultSheetName);
+    /**
+     * @param {number[]} selectedRows
+     * @param {{ triggerSheetName, resultSheetName,
+     *    keyRows, editCol, sourceKeyCol,
+     *    blockRanges /* строка */, ignoredHeaders } cfg
+* }
+*/
+updateRows(selectedRows, cfg) {
+    const ss     = SpreadsheetApp.getActiveSpreadsheet();
+    const ui     = SpreadsheetApp.getUi();
+    const crud   = ss.getSheetByName(cfg.triggerSheetName);
+    const result = ss.getSheetByName(cfg.resultSheetName);
 
-        Logger.log('⚙️ UPDATE rows %s with cfg=%s', selectedRows, JSON.stringify(cfg));
+    // Парсим диапазон строк в результате
+    const [startRow, endRow] = cfg.keyRows.split(':').map(Number);
+    const numRows = endRow - startRow + 1;
 
-        // Преобразуем keyRows "1005:1009" → [1005,1009]
-        const [startRow] = cfg.keyRows.split(':').map(Number);
-        const rows = selectedRows.map(r => r < startRow ? startRow + r - 1 : r);
-        Logger.log('🔢 Absolute rows: %s', rows);
+    // Парсим из cfg.blockRanges массив [ [F,N], [CM,DI], … ]
+    // Предполагается, что где-то у вас лежит функция parseBlockRanges:
+    // e.g. parseBlockRanges("[F:N;CM:DI]") → [ [6,14], [89,107] ]
+    const blocks = parseBlockRanges(cfg.blockRanges);
 
-        let updated = 0;
-        try {
-            rows.forEach(r => {
-                const rawKey = crud.getRange(r, cfg.editCol).getValue();
-                const key = rawKey != null ? rawKey.toString().trim() : '';
-                Logger.log('➡️ CRUD row %d, editCol %d → key="%s"', r, cfg.editCol, key);
-                if (!key) return;
+    let updated = 0;
+    try {
+        selectedRows.forEach(rel => {
+            // находим реальный CRUD–ряд
+            const crudRow = rel < startRow ? startRow + rel - 1 : rel;
+            const key     = String(crud.getRange(crudRow, cfg.editCol).getValue() || '').trim();
+            if (!key) return;
 
-                // Прямой поиск по колонке sourceKeyCol в result
-                const allKeys = result
-                    .getRange(cfg.headerRow+1, cfg.sourceKeyCol,
-                        result.getLastRow()-cfg.headerRow, 1)
-                    .getValues().flat()
-                    .map(v => v != null ? v.toString().trim() : '');
-                Logger.log('🔍 RESULT keys in col %d: %s', cfg.sourceKeyCol, allKeys);
+            // читаем ВСЕ ключи RESULT в колонке sourceKeyCol, но только в пределах startRow…endRow
+            const allKeys = result
+                .getRange(startRow, cfg.sourceKeyCol, numRows, 1)
+                .getValues().flat()
+                .map(v => String(v||'').trim());
+            const idx = allKeys.indexOf(key);
+            if (idx < 0) return;
+            const destRow = startRow + idx;
 
-                const idx = allKeys.indexOf(key);
-                Logger.log('🔎 Found index = %s', idx);
-                if (idx < 0) return;
-
-                const destRow = cfg.headerRow + 1 + idx;
-                Logger.log('✏️ Updating RESULT row %d', destRow);
-
-                const src = crud.getRange(r, 1, 1, crud.getLastColumn()).getValues();
-                result.getRange(destRow, 1, 1, result.getLastColumn()).clearContent();
-                result.getRange(destRow, 1, 1, src[0].length).setValues(src);
-
-                updated++;
+            // пробегаем по всем блокам столбцов и копируем каждый по-отдельности
+            blocks.forEach(([sc, ec]) => {
+                const width = ec - sc + 1;
+                const vals  = crud.getRange(crudRow, sc, 1, width).getValues();
+                result.getRange(destRow, sc, 1, width).setValues(vals);
             });
 
-            ui.alert(`✅ Оновлено ${updated} рядків.`);
-            CatalogLog(
-                OperationType.UPDATE,
-                updated ? StatusType.SUCCESS : StatusType.SKIPPED,
-                `Updated ${updated}`
-            );
-        } catch (e) {
-            ui.alert(`❌ Помилка: ${e.message}`);
-            CatalogLog(OperationType.UPDATE,
-                StatusType.ERROR,
-                `Error: ${e.message}`);
-            throw e;
-        }
+            updated++;
+        });
+
+        ui.alert(`✅ Оновлено ${updated} рядків.`, ui.ButtonSet.OK);
+        CatalogLog(OperationType.UPDATE,
+            updated ? StatusType.SUCCESS : StatusType.SKIPPED,
+            `Updated ${updated}`);
+    } catch (e) {
+        ui.alert(`❌ Помилка: ${e.message}`, ui.ButtonSet.OK);
+        CatalogLog(OperationType.UPDATE,
+            StatusType.ERROR,
+            `Error: ${e.message}`);
+        throw e;
     }
+}
 };
