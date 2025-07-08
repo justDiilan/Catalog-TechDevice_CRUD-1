@@ -170,7 +170,7 @@ function onEdit_checkBoxCatalog(e) {
         cfg.baseRow,     // 1005
         cfg.maxOffset    // 5
     );
-    Logger.log('PARSED rowsAbs = %s', JSON.stringify(rowsAbs));
+    Logger.log('PARSED rowsAbs = %s', JSON.stringify(rowsRel));
     if (!rowsRel.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
