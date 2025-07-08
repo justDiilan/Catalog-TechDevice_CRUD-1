@@ -126,87 +126,33 @@ function onEdit_addRowCatalog(e) {
 
 // ===== EDIT ROWS =====
 function onEdit_checkBoxCatalog(e) {
-  const cfg   = getEditCatalogConfig();
-  const sheet = e.range.getSheet().getName();
-  const a1    = e.range.getA1Notation();
-  if (sheet !== cfg.triggerSheetName || a1 !== cfg.triggerCellA1 || e.value !== 'TRUE') {
+  const cfg = getEditCatalogConfig();
+  const sh  = e.range.getSheet();
+  const a1  = e.range.getA1Notation();
+  const ui  = SpreadsheetApp.getUi();
+
+  if (
+      sh.getName() !== cfg.triggerSheetName ||
+      a1           !== cfg.triggerCellA1 ||
+      !e.range.isChecked()
+  ) return;
+
+  if (ui.alert('Редагування','Оновити каталог?','YES_NO') !== ui.Button.YES) {
+    e.range.uncheck();
     return;
   }
 
-  const ui = SpreadsheetApp.getUi();
-  const resp = ui.prompt(
-      'Редактирование каталога',
-      `Введите диапазон строк, например "${cfg.keyRows}":`,
-      ui.ButtonSet.OK_CANCEL
-  );
-  if (resp.getSelectedButton() !== ui.Button.OK) {
-    e.range.setValue(false);
+  // Prompt: какие строки редактировать
+  const input = ui.prompt('Рядки для редагування','1005:1009','OK_CANCEL');
+  if (input.getSelectedButton() !== ui.Button.OK) {
+    e.range.uncheck();
     return;
   }
-  cfg.keyRows = resp.getResponseText().trim();
-
-  // парсим диапазон и вызываем сервис
-  const [from,to] = cfg.keyRows.split(':').map(Number);
-  const rows = [];
-  for (let r = from; r <= to; r++) rows.push(r);
-
-  const updated = updateCatalogRows(rows, cfg);
-  ui.alert(`✅ Оновлено ${updated} рядків.`);
-  e.range.setValue(false);
-}
-
-function updateCatalogRows(selectedRows, cfg) {
-  const ss     = SpreadsheetApp.getActiveSpreadsheet();
-  const crud   = ss.getSheetByName(cfg.triggerSheetName);
-  const result = ss.getSheetByName(cfg.resultSheetName);
-
-  // заголовки смещённые
-  const crudHdrs = crud
-      .getRange(cfg.headerRow, cfg.startCol, 1, crud.getLastColumn() - cfg.startCol + 1)
-      .getValues()[0].map(h => h.toString().trim());
-  const resultHdrs = result
-      .getRange(cfg.headerRow, cfg.startCol, 1, result.getLastColumn() - cfg.startCol + 1)
-      .getValues()[0].map(h => h.toString().trim());
-
-  // находим, в каком индексе заголовок-ключ «Артикул»
-  const keyHeader = crudHdrs[cfg.editCol - cfg.startCol];
-  const keyIdxInResult = resultHdrs.indexOf(keyHeader);
-  if (keyIdxInResult < 0) {
-    throw new Error(`Не найден заголовок "${keyHeader}" в листе ${cfg.resultSheetName}`);
-  }
-
-  let count = 0;
-  selectedRows.forEach(r => {
-    const raw = crud.getRange(r, cfg.editCol).getValue();
-    const key = raw != null ? raw.toString().trim() : '';
-    if (!key) return;
-
-    // читаем все ключи из result
-    const all = result
-        .getRange(cfg.headerRow + 1, cfg.startCol + keyIdxInResult,
-            result.getLastRow() - cfg.headerRow, 1)
-        .getValues().flat().map(v=>v? v.toString().trim() : '');
-    const idx = all.indexOf(key);
-    if (idx < 0) return;
-    const destRow = cfg.headerRow + 1 + idx;
-
-    // данные строки-источника
-    const src = crud
-        .getRange(r, cfg.startCol, 1, crud.getLastColumn() - cfg.startCol + 1)
-        .getValues()[0];
-
-    // копируем по колонкам
-    crudHdrs.forEach((hdr, i) => {
-      if (cfg.ignoredHeaders.includes(hdr)) return;
-      const col = cfg.startCol + i;
-      try {
-        result.getRange(destRow, col).setValue(src[i]);
-      } catch (ignore) {}
-    });
-    count++;
-  });
-
-  return count;
+  const rows = parseRowRangeInput(input.getResponseText(),
+      Number(cfg.keyRows.split(':')[0]),
+      cfg.keyRows.split(':').length);
+  UpdateCatalogService.updateRows(rows, cfg);
+  e.range.uncheck();
 }
 
 // ===== INPUT ID =====
@@ -215,19 +161,49 @@ function onEdit_inputIdCatalog(e) {
   const sh  = e.range.getSheet();
   const r   = e.range.getRow();
   const c   = e.range.getColumn();
+  const ui  = SpreadsheetApp.getUi();
 
-  // cfg.sourceSheetName, cfg.targetRowsRange = "1005:1009", cfg.triggerCol
-  const validRows = cfg.targetRowsRange.split(':').map(Number);
+  // Проверяем лист, строку, колонку и чек
+  const [startRow, endRow] = cfg.targetRowsRange.split(':').map(Number);
   if (
       sh.getName() !== cfg.sourceSheetName ||
-      !validRows.includes(r) ||
+      r < startRow || r > endRow ||
       c !== cfg.triggerCol ||
       !e.range.isChecked()
   ) return;
 
   try {
-    InputIdCatalogService.handle(e, cfg);
+    // Берём ключ (например, Артикул) из того же ряда, соседняя колонка:
+    const key = sh.getRange(r, cfg.triggerCol - 1).getValue().toString().trim();
+    if (!key) {
+      ui.alert('⚠️ У цій рядку немає ключа для підстановки.');
+      return;
+    }
+
+    // Ищем этот ключ на листе-результате:
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const destSheet = ss.getSheetByName(cfg.resultSheetName);
+    const data = destSheet
+        .getRange(cfg.headerRow + 1, cfg.sourceKeyCol, destSheet.getLastRow() - cfg.headerRow)
+        .getValues()
+        .flat();
+    const idx = data.indexOf(key);
+    if (idx === -1) {
+      ui.alert(`⚠️ Ключ "${key}" не знайдено на аркуші "${cfg.resultSheetName}".`);
+      return;
+    }
+
+    // Подставляем найденный ID в ячейку, где у вас должна быть формула:
+    // допустим, это cfg.outputCellA1, или же фиксированная ячейка H3
+    const outputCell = ss.getRange(cfg.outputSheetName + '!' + cfg.outputCellA1);
+    outputCell.setValue(key);
+
+    CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID for key "${key}"`);
+  } catch (err) {
+    ui.alert(`❌ Помилка підстановки ID: ${err.message}`);
+    CatalogLog(OperationType.INPUT, StatusType.ERROR, err.message);
   } finally {
+    // Сбросим чек-бокс, чтобы можно было повторить
     e.range.uncheck();
   }
 }
@@ -235,52 +211,21 @@ function onEdit_inputIdCatalog(e) {
 // ===== DELETE ROW =====
 function onEdit_deleteCatalogRow(e) {
   const cfg = getDeleteCatalogConfig();
-  Logger.log('onEdit_deleteCatalogRow ▶ cfg=%s', JSON.stringify(cfg));
+  const sh  = e.range.getSheet();
+  const a1  = e.range.getA1Notation();
+  const ui  = SpreadsheetApp.getUi();
 
-  const sh   = e.range.getSheet();
-  const a1   = e.range.getA1Notation();
-  const ok   = e.range.isChecked();
-  Logger.log('onEdit_deleteCatalogRow ▶ sheet=%s, a1=%s, checked=%s',
-      sh.getName(), a1, ok);
+  if (
+      sh.getName() !== cfg.triggerSheetName ||
+      a1           !== cfg.triggerCellA1 ||
+      !e.range.isChecked()
+  ) return;
 
-  // 1) Лист
-  if (sh.getName() !== cfg.triggerSheetName) {
-    Logger.log('SKIP delete ▶ wrong sheet ↪ got="%s", need="%s"',
-        sh.getName(), cfg.triggerSheetName);
-    return;
-  }
-  // 2) Ячейка-триггер
-  if (a1 !== cfg.triggerCellA1) {
-    Logger.log('SKIP delete ▶ wrong cell ↪ got="%s", need="%s"',
-        a1, cfg.triggerCellA1);
-    return;
-  }
-  // 3) Галочка
-  if (!ok) {
-    Logger.log('SKIP delete ▶ not a checked box');
-    return;
-  }
-
-  Logger.log('PASS delete ▶ launching DELETE logic');
-  const ui = SpreadsheetApp.getUi();
-
-  const resp = ui.alert(
-      'Видалити рядок?',
-      `Пристрій буде видалено з '${cfg.resultSheetName}'. Продовжити?`,
-      ui.ButtonSet.YES_NO
-  );
-  if (resp !== ui.Button.YES) {
-    Logger.log('CANCEL delete ▶ user declined');
+  if (ui.alert('Видалення','Видалити запис з каталогу?','YES_NO') !== ui.Button.YES) {
     e.range.uncheck();
     return;
   }
 
-  try {
-    DeleteCatalogService.deleteRow(cfg);
-    Logger.log('SUCCESS delete ▶ deleteRow completed');
-  } catch (err) {
-    Logger.log('ERROR delete ▶ %s', err.message);
-  } finally {
-    e.range.uncheck();
-  }
+  DeleteCatalogService.deleteRow(cfg);
+  e.range.uncheck();
 }
