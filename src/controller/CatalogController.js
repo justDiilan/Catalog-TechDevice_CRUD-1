@@ -147,7 +147,7 @@ function onEdit_checkBoxCatalog(e) {
     }
 
     // Prompt: какие строки редактировать
-    const input = ui.prompt('Рядки для редагування', '1005:1009', 'OK_CANCEL');
+    const input = ui.prompt('Рядки для редагування', '1:5', ui.ButtonSet.OK_CANCEL);
     if (input.getSelectedButton() !== ui.Button.OK) {
         e.range.uncheck();
         return;
