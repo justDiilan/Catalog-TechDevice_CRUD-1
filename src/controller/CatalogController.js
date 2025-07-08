@@ -43,20 +43,20 @@ function _isInRange1D(range, rangeA1) {
  */
 function parseRowRangeInput(txt, baseRow, maxOffset) {
     const rels = txt
-        .split(/[,;\s]+/)        // разделяем по запятым, точкам с запятой и пробелам
+        .split(/[,;\s]+/)
         .flatMap(tok => {
             if (!tok) return [];
-            const num = Number(tok);
             if (tok.includes(':')) {
-                const [a, b] = tok.split(':').map(Number);
+                const [a,b] = tok.split(':').map(Number);
                 if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
-                return Array.from({length: b - a + 1}, (_, i) => a + i);
+                return Array.from({length: b - a + 1}, (_,i) => a + i);
             }
-            return [num];
+            const n = Number(tok);
+            return Number.isInteger(n) ? [n] : [];
         })
-        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset);
+        .filter(n => n >= 1 && n <= maxOffset);
 
-    // теперь переводим относительные в абсолютные
+    // Переводим в абсолютные номера строк:
     return rels.map(rel => baseRow + rel - 1);
 }
 

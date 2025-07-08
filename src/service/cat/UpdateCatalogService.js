@@ -8,8 +8,12 @@ const UpdateCatalogService = {
         Logger.log('⚙️ UPDATE rowsAbs=%s cfg=%s', rowsAbs, JSON.stringify(cfg));
 
         let updated = 0;
-
+        Logger.log('DEBUG rowsAbs contents: %s', JSON.stringify(rowsAbs));
         rowsAbs.forEach(crudRow => {
+            if (!Number.isInteger(crudRow) || crudRow < 1) {
+                Logger.log(`❌ Invalid crudRow=${crudRow}, skipping`);
+                return;
+            }
             const rawKey = crud
                 .getRange(crudRow, cfg.editCol)
                 .getValue();
