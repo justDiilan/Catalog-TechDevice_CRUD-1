@@ -34,26 +34,30 @@ function _isInRange1D(range, rangeA1) {
 }
 
 /**
- * @param {string} txt       Ввод вида "1,3:4"
- * @param {number} baseRow   Базовая строка CRUD-блока (1005)
- * @param {number} maxOffset Максимум относительных (5)
- * @returns {number[]}       Абсолютные номера строк, напр. [1005,1007,1008]
+ * Преобразует ввод пользователя "1,3:4" в [1005,1007,1008] (при baseRow=1005, maxOffset=5)
+ *
+ * @param {string} txt       — текст из prompt, например "2" или "1:3"
+ * @param {number} baseRow   — номер первой строки CRUD-блока (1005)
+ * @param {number} maxOffset — максимальный относительный номер (5)
+ * @returns {number[]}       — массив абсолютных номеров строк, пригодных для getRange
  */
 function parseRowRangeInput(txt, baseRow, maxOffset) {
-    const parts = txt
-        .split(/[,;\s]+/)
+    const rels = txt
+        .split(/[,;\s]+/)        // разделяем по запятым, точкам с запятой и пробелам
         .flatMap(tok => {
+            if (!tok) return [];
+            const num = Number(tok);
             if (tok.includes(':')) {
                 const [a, b] = tok.split(':').map(Number);
+                if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
                 return Array.from({length: b - a + 1}, (_, i) => a + i);
             }
-            return [Number(tok)];
-        });
+            return [num];
+        })
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset);
 
-    // Оставляем только валидные относительные, и сразу переводим в абсолютные
-    return parts
-        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset)
-        .map(rel => baseRow + rel - 1);
+    // теперь переводим относительные в абсолютные
+    return rels.map(rel => baseRow + rel - 1);
 }
 
 // ===== ADD ROW =====
@@ -166,7 +170,7 @@ function onEdit_checkBoxCatalog(e) {
         cfg.baseRow,     // 1005
         cfg.maxOffset    // 5
     );
-    Logger.log('PARSED rowsRel:', rowsRel);
+    Logger.log('PARSED rowsAbs = %s', JSON.stringify(rowsAbs));
     if (!rowsRel.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
