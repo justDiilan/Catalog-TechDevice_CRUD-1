@@ -169,7 +169,7 @@ function getInputIdCatalogConfig() {
     // 6) ignoreColsRanges (оставляем строкой)
     const ignoreColsRanges = args[5].replace(/^"+|"+$/g,'');
     // 7) ignoredHeaders — JSON-массив, но с дублированными кавычками внутри
-    let rawIgnored = args[6.trim();
+    let rawIgnored = args[6].trim();
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
