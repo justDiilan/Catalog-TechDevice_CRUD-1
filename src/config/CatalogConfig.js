@@ -98,37 +98,39 @@ function getEditCatalogConfig() {
     if (!f.includes('CFG_EditCatalog(')) {
         throw new Error('В ConfigCat!A2 нет CFG_EditCatalog');
     }
-
-    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
+    const body = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
     const args = splitArgsTopLevel(body);
-    if (args.length < 7) {
-        throw new Error(`Ожидал 7 аргументов в A2, получил ${args.length}`);
+    if (args.length < 8) {
+        throw new Error(`Ожидал 8 аргументов в A2, получил ${args.length}`);
     }
 
-    const trg             = _parseTrigger(args[0]);
-    const resultSheetName = args[1].replace(/^"+|"+$/g,'');
-    const keyRowsRange    = args[2].replace(/^"+|"+$/g,'');
-    const editCol         = Number(args[3]);
-    const headerRow       = Number(args[4]);
-    const startCol        = Number(args[5]);
+    const trg             = _parseTrigger(args[0]);             // 'CRUD КАТАЛОГ'!D4
+    const resultSheetName = args[1].replace(/^"+|"+$/g,'');     // "КАТАЛОГ"
+    const keyRowsRange    = args[2].replace(/^"+|"+$/g,'');     // "1005:1009"
+    const editCol         = Number(args[3]);                    // 6
+    const sourceKeyCol    = Number(args[4]);                    // 3
+    const headerRow       = Number(args[5]);                    // 5
+    const startCol        = Number(args[6]);                    // 1
 
-    let rawIgnored = args[6].trim();
-    if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
-        (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
-        rawIgnored = rawIgnored.slice(1, -1);
+    // Парсим ignoredHeaders
+    let raw = args[7].trim();
+    if ((raw.startsWith('"') && raw.endsWith('"')) ||
+        (raw.startsWith("'") && raw.endsWith("'"))) {
+        raw = raw.slice(1,-1);
     }
-    rawIgnored = rawIgnored.replace(/""/g, '"');
-    const ignoredHeaders = JSON.parse(rawIgnored);
+    raw = raw.replace(/""/g,'"');
+    const ignoredHeaders = JSON.parse(raw);
 
     return {
-        triggerSheetName: trg.sheetName,
-        triggerCellA1:    trg.cellA1,
+        triggerSheetName: trg.sheetName,      // "CRUD КАТАЛОГ"
+        triggerCellA1:    trg.cellA1,         // "D4"
         resultSheetName,
-        keyRows:          keyRowsRange,
-        editCol,
-        headerRow,
-        startCol,
-        ignoredHeaders
+        keyRows:          keyRowsRange,       // "1005:1009"
+        editCol,                              // 6
+        sourceKeyCol,                         // 3
+        headerRow,                            // 5
+        startCol,                             // 1
+        ignoredHeaders                        // [...]
     };
 }
 
