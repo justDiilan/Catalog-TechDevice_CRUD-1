@@ -34,31 +34,25 @@ function _isInRange1D(range, rangeA1) {
 }
 
 /**
- * Преобразует ввод пользователя "1,3:4" в [1005,1007,1008] (при baseRow=1005, maxOffset=5)
- *
- * @param {string} txt       — текст из prompt, например "2" или "1:3"
- * @param {number} baseRow   — номер первой строки CRUD-блока (1005)
- * @param {number} maxOffset — максимальный относительный номер (5)
- * @returns {number[]}       — массив абсолютных номеров строк, пригодных для getRange
+ * @param {string} txt       — ввод "1,3:4"
+ * @param {number} maxOffset — например 5
+ * @returns {number[]}       — относительные номера [1..5]
  */
-function parseRowRangeInput(txt, baseRow, maxOffset) {
-    const rels = txt
+function parseRowRangeInput(txt, maxOffset) {
+    return txt
         .split(/[,;\s]+/)
         .flatMap(tok => {
-            if (!tok) return [];
             if (tok.includes(':')) {
                 const [a,b] = tok.split(':').map(Number);
                 if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
-                return Array.from({length: b - a + 1}, (_,i) => a + i);
+                return Array.from({length: b - a + 1}, (_, i) => a + i);
             }
             const n = Number(tok);
             return Number.isInteger(n) ? [n] : [];
         })
         .filter(n => n >= 1 && n <= maxOffset);
-
-    // Переводим в абсолютные номера строк:
-    return rels.map(rel => baseRow + rel - 1);
 }
+
 
 // ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
@@ -131,32 +125,31 @@ function onEdit_addRowCatalog(e) {
 
 // ===== EDIT ROWS =====
 function onEdit_checkBoxCatalog(e) {
-    const ui = SpreadsheetApp.getUi();
+    const ui  = SpreadsheetApp.getUi();
     const cfg = getEditCatalogConfig();
     const sh  = e.range.getSheet();
     const a1  = e.range.getA1Notation();
 
-    // 1) Проверяем, что событие в нужном листе и клетке-триггере
     if (
         sh.getName() !== cfg.triggerSheetName ||
         a1           !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
-    // 2) Подтверждаем
+    // Подтверждение
     if (ui.alert(
         'Редагування каталогу',
-        'Перенести зміни до «' + cfg.resultSheetName + '»?',
+        `Перенести зміни до «${cfg.resultSheetName}»?`,
         ui.ButtonSet.YES_NO
     ) !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }
 
-    // 3) Спрашиваем, какие CRUD-строки применять (относительные 1…maxOffset)
+    // Prompt: какие относительные строки (1…maxOffset)
     const prompt = ui.prompt(
         'Які рядки редагувати?',
-        `Введіть номери рядків (1–${cfg.maxOffset})`,
+        `Введіть від 1 до ${cfg.maxOffset}`,
         ui.ButtonSet.OK_CANCEL
     );
     if (prompt.getSelectedButton() !== ui.Button.OK) {
@@ -164,22 +157,20 @@ function onEdit_checkBoxCatalog(e) {
         return;
     }
 
-    // 4) Превращаем ввод вида "2,4" или "1:3" в массив относительных [2,4] или [1,2,3]
-    const rowsRel = parseRowRangeInput(
+    // Парсим относительные номера
+    const rels = parseRowRangeInput(
         prompt.getResponseText(),
-        cfg.baseRow,     // 1005
-        cfg.maxOffset    // 5
+        cfg.maxOffset
     );
-    Logger.log('PARSED rowsAbs = %s', JSON.stringify(rowsRel));
-    if (!rowsRel.length) {
+    Logger.log('PARSED rels = %s', JSON.stringify(rels));
+    if (!rels.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
         return;
     }
 
-    // 5) Вызываем сервис и сбрасываем чек
     try {
-        UpdateCatalogService.updateRows(rowsRel, cfg);
+        UpdateCatalogService.updateRows(rels, cfg);
     } finally {
         e.range.uncheck();
     }

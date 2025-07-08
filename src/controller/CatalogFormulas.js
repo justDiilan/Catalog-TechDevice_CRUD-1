@@ -26,20 +26,22 @@ function CFG_AddRowCatalog(triggerRangeA1,
 
 /**
  * @customfunction
- * =CFG_EditCatalog(
- *   'CRUD КАТАЛОГ'!D4;
- *   "КАТАЛОГ";
- *   "1005:1009";
- *   11;
- *   5;
- *   1;
- *   '["Результати та перевірка","Хар-ки пристроїв"]'
- * )
+ * @param {A1Notation} triggerCellA1       'CRUD КАТАЛОГ'!D1005
+ * @param {string}     resultSheetName     "КАТАЛОГ"
+ * @param {string}     keyRowsRange        "1005:1009"
+ * @param {number}     editCol             6
+ * @param {number}     sourceKeyCol        3
+ * @param {number}     headerRow           5
+ * @param {number}     startCol            6
+ * @param {number}     maxOffset           5
+ * @param {string}     ignoredHeadersJson  "[\"Результати та перевірка\",\"Хар-ки пристроїв\"]"
+ * @return {string}                        "OK"
  */
 function CFG_EditCatalog(triggerCellA1,
                          resultSheetName,
                          keyRowsRange,
                          editCol,
+                         sourceKeyCol,
                          headerRow,
                          startCol,
                          maxOffset,
