@@ -34,25 +34,25 @@ function _isInRange1D(range, rangeA1) {
 }
 
 /**
- * Берёт строку вида "1,3:4" и возвращает массив абсолютных номеров строк:
- *   baseRow=1000, maxOffset=5
- * "1,3:4" → [1000,1002,1003]
+ * Превращает ввод вида "1,3:4" в массив относительных номеров [1,3,4]
+ * или, если вы предпочтёте сразу абсолютные, в [baseRow + rel − 1, …]
+ *
+ * @param {string} txt       Ввод пользователя, например "2" или "1:3" или "2,4"
+ * @param {number} baseRow   Базовая строка CRUD-блока (1005)
+ * @param {number} maxOffset Максимальный относительный номер (5)
+ * @returns {number[]}       Отностительные номера [1…5]
  */
-function parseRowRangeInput(input, baseRow, maxOffset) {
-    const parts = input.split(',').map(s => s.trim());
-    const out = [];
-    for (let part of parts) {
-        if (part.includes(':')) {
-            let [a, b] = part.split(':').map(Number);
-            for (let i = a; i <= b; i++) {
-                if (i >= 1 && i <= maxOffset) out.push(baseRow + i - 1);
-            }
+function parseRowRangeInput(txt, baseRow, maxOffset) {
+    const parts = txt.split(/[\s,]+/).flatMap(tok => {
+        if (tok.includes(':')) {
+            const [a, b] = tok.split(':').map(Number);
+            return Array.from({length: b - a + 1}, (_, i) => a + i);
         } else {
-            const n = Number(part);
-            if (n >= 1 && n <= maxOffset) out.push(baseRow + n - 1);
+            return [Number(tok)];
         }
-    }
-    return Array.from(new Set(out));  // убираем дубли
+    });
+    return parts
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset);
 }
 
 // ===== ADD ROW =====

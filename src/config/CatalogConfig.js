@@ -95,6 +95,7 @@ function getAddRowCatalogConfig() {
 function getEditCatalogConfig() {
     const ss = SpreadsheetApp.getActive();
     const f  = ss.getRange('ConfigCat!A2').getFormula();
+    const maxOffset = 5; // Максимальное количество строк CRUD
     if (!f.includes('CFG_EditCatalog(')) {
         throw new Error('В ConfigCat!A2 нет CFG_EditCatalog');
     }
