@@ -165,6 +165,7 @@ function onEdit_checkBoxCatalog(e) {
         cfg.baseRow,     // 1005
         cfg.maxOffset    // 5
     );
+    Logger.log('PARSED rowsRel:', rowsRel);
     if (!rowsRel.length) {
         ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();

@@ -95,7 +95,6 @@ function getAddRowCatalogConfig() {
 function getEditCatalogConfig() {
     const ss = SpreadsheetApp.getActive();
     const f  = ss.getRange('ConfigCat!A2').getFormula();
-    const maxOffset = 5; // Максимальное количество строк CRUD
     if (!f.includes('CFG_EditCatalog(')) {
         throw new Error('В ConfigCat!A2 нет CFG_EditCatalog');
     }
@@ -112,9 +111,10 @@ function getEditCatalogConfig() {
     const sourceKeyCol    = Number(args[4]);                    // 3
     const headerRow       = Number(args[5]);                    // 5
     const startCol        = Number(args[6]);                    // 1
+    const maxOffset       = Number(args[7]);                    // 5
 
     // Парсим ignoredHeaders
-    let raw = args[7].trim();
+    let raw = args[8].trim();
     if ((raw.startsWith('"') && raw.endsWith('"')) ||
         (raw.startsWith("'") && raw.endsWith("'"))) {
         raw = raw.slice(1,-1);
@@ -131,6 +131,7 @@ function getEditCatalogConfig() {
         sourceKeyCol,                         // 3
         headerRow,                            // 5
         startCol,                             // 1
+        maxOffset,                            // 5
         ignoredHeaders                        // [...]
     };
 }

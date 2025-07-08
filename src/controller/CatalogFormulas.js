@@ -42,6 +42,7 @@ function CFG_EditCatalog(triggerCellA1,
                          editCol,
                          headerRow,
                          startCol,
+                         maxOffset,
                          ignoredHeadersJson) {
   return "OK";
 }
