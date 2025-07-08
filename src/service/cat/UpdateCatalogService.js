@@ -1,11 +1,4 @@
 const UpdateCatalogService = {
-    /**
-     * @param {number[]} selectedRows
-     * @param {{ triggerSheetName, resultSheetName,
-     *    keyRows, editCol, sourceKeyCol,
-     *    blockRanges /* строка */, ignoredHeaders } cfg
-* }
-*/
 updateRows(selectedRows, cfg) {
     const ss     = SpreadsheetApp.getActiveSpreadsheet();
     const ui     = SpreadsheetApp.getUi();
