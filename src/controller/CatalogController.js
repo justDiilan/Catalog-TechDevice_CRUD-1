@@ -34,25 +34,26 @@ function _isInRange1D(range, rangeA1) {
 }
 
 /**
- * Превращает ввод вида "1,3:4" в массив относительных номеров [1,3,4]
- * или, если вы предпочтёте сразу абсолютные, в [baseRow + rel − 1, …]
- *
- * @param {string} txt       Ввод пользователя, например "2" или "1:3" или "2,4"
+ * @param {string} txt       Ввод вида "1,3:4"
  * @param {number} baseRow   Базовая строка CRUD-блока (1005)
- * @param {number} maxOffset Максимальный относительный номер (5)
- * @returns {number[]}       Отностительные номера [1…5]
+ * @param {number} maxOffset Максимум относительных (5)
+ * @returns {number[]}       Абсолютные номера строк, напр. [1005,1007,1008]
  */
 function parseRowRangeInput(txt, baseRow, maxOffset) {
-    const parts = txt.split(/[\s,]+/).flatMap(tok => {
-        if (tok.includes(':')) {
-            const [a, b] = tok.split(':').map(Number);
-            return Array.from({length: b - a + 1}, (_, i) => a + i);
-        } else {
+    const parts = txt
+        .split(/[,;\s]+/)
+        .flatMap(tok => {
+            if (tok.includes(':')) {
+                const [a, b] = tok.split(':').map(Number);
+                return Array.from({length: b - a + 1}, (_, i) => a + i);
+            }
             return [Number(tok)];
-        }
-    });
+        });
+
+    // Оставляем только валидные относительные, и сразу переводим в абсолютные
     return parts
-        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset);
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= maxOffset)
+        .map(rel => baseRow + rel - 1);
 }
 
 // ===== ADD ROW =====

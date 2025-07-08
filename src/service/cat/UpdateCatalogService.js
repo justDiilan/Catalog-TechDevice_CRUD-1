@@ -1,60 +1,52 @@
 const UpdateCatalogService = {
-    /**
-     * @param {number[]} rowsRel  — относительные номера строк CRUD (1…5)
-     * @param {object}   cfg      — из getEditCatalogConfig()
-     */
-    updateRows(rowsRel, cfg) {
+    updateRows(rowsAbs, cfg) {
         const ss     = SpreadsheetApp.getActiveSpreadsheet();
         const ui     = SpreadsheetApp.getUi();
         const crud   = ss.getSheetByName(cfg.triggerSheetName);
         const result = ss.getSheetByName(cfg.resultSheetName);
 
-        Logger.log('⚙️ UPDATE rowsRel=%s cfg=%s', rowsRel, JSON.stringify(cfg));
+        Logger.log('⚙️ UPDATE rowsAbs=%s cfg=%s', rowsAbs, JSON.stringify(cfg));
 
         let updated = 0;
 
-        rowsRel.forEach(rel => {
-            // вычисляем абсолютную CRUD-строку
-            const crudRow = cfg.baseRow + rel - 1;         // 1005 + rel–1
-            const rawKey  = crud.getRange(crudRow, cfg.editCol).getValue();
-            const key     = (rawKey != null ? rawKey.toString().trim() : '');
+        rowsAbs.forEach(crudRow => {
+            const rawKey = crud
+                .getRange(crudRow, cfg.editCol)
+                .getValue();
+            const key = (rawKey != null ? rawKey.toString().trim() : '');
             Logger.log('➡️ CRUD row %d, editCol %d → key="%s"', crudRow, cfg.editCol, key);
             if (!key) return;
 
-            // читаем всю колонку ключей в RESULT
+            // Сканируем всю колонку ключей RESULT (C)
             const lastRow = result.getLastRow();
             const allKeys = result
                 .getRange(cfg.headerRow + 1, cfg.sourceKeyCol, lastRow - cfg.headerRow, 1)
                 .getValues().flat()
                 .map(v => (v != null ? v.toString().trim() : ''));
-            Logger.log('🔍 RESULT keys (%d … %d): %s',
-                cfg.headerRow+1, lastRow, allKeys);
+            Logger.log('🔍 RESULT keys: %s', allKeys);
 
-            // ищем абсолютный индекс
             const idx = allKeys.indexOf(key);
-            Logger.log('🔎 Found keyIndex=%s', idx);
+            Logger.log('🔎 Found idx=%s', idx);
             if (idx < 0) {
-                Logger.log(`   ❌ Key "${key}" не знайдено в «${cfg.resultSheetName}».`);
+                Logger.log(`   ❌ Key "${key}" not found.`);
                 return;
             }
 
-            // высчитываем RESULT-строку назначения
             const destRow = cfg.headerRow + 1 + idx;
-            Logger.log('   ✏️ Обновляем RESULT row %d', destRow);
+            Logger.log('   ✏️ Updating RESULT row %d', destRow);
 
-            // копируем пачку столбцов — от editCol до конца CRUD-таблицы
-            const firstCol = cfg.editCol;                  // F=6
+            // Делаем копию столбцов F…последний
+            const firstCol = cfg.editCol;
             const lastCol  = crud.getLastColumn();
             const width    = lastCol - firstCol + 1;
-            Logger.log('   📐 Копируем cols %d…%d (width=%d)', firstCol, lastCol, width);
+            const vals     = crud.getRange(crudRow, firstCol, 1, width).getValues();
 
-            const vals = crud.getRange(crudRow, firstCol, 1, width).getValues();
             result
                 .getRange(destRow, firstCol, 1, width)
                 .setValues(vals);
 
             updated++;
-            Logger.log('   ✔️ Updated RESULT row %d', destRow);
+            Logger.log('   ✔️ Updated %d', destRow);
         });
 
         ui.alert(`✅ Оновлено ${updated} рядків.`, ui.ButtonSet.OK);
