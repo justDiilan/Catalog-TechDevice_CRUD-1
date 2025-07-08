@@ -126,37 +126,57 @@ function onEdit_addRowCatalog(e) {
 
 // ===== EDIT ROWS =====
 function onEdit_checkBoxCatalog(e) {
-    const cfg = getEditCatalogConfig();
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
     const ui = SpreadsheetApp.getUi();
+    const cfg = getEditCatalogConfig();
+    const sh  = e.range.getSheet();
+    const a1  = e.range.getA1Notation();
 
+    // 1) Проверяем, что событие в нужном листе и клетке-триггере
     if (
         sh.getName() !== cfg.triggerSheetName ||
-        a1 !== cfg.triggerCellA1 ||
+        a1           !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
+    // 2) Подтверждаем
     if (ui.alert(
-        'Редагування',
-        'Оновити каталог?',
+        'Редагування каталогу',
+        'Перенести зміни до «' + cfg.resultSheetName + '»?',
         ui.ButtonSet.YES_NO
     ) !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }
 
-    // Prompt: какие строки редактировать
-    const input = ui.prompt('Рядки для редагування', 'Вкажіть діапазон для редагування - 1:5', ui.ButtonSet.OK_CANCEL);
-    if (input.getSelectedButton() !== ui.Button.OK) {
+    // 3) Спрашиваем, какие CRUD-строки применять (относительные 1…maxOffset)
+    const prompt = ui.prompt(
+        'Які рядки редагувати?',
+        `Введіть номери рядків (1–${cfg.maxOffset})`,
+        ui.ButtonSet.OK_CANCEL
+    );
+    if (prompt.getSelectedButton() !== ui.Button.OK) {
         e.range.uncheck();
         return;
     }
-    const rows = parseRowRangeInput(input.getResponseText(),
-        Number(cfg.keyRows.split(':')[0]),
-        cfg.keyRows.split(':').length);
-    UpdateCatalogService.updateRows(rows, cfg);
-    e.range.uncheck();
+
+    // 4) Превращаем ввод вида "2,4" или "1:3" в массив относительных [2,4] или [1,2,3]
+    const rowsRel = parseRowRangeInput(
+        prompt.getResponseText(),
+        cfg.baseRow,     // 1005
+        cfg.maxOffset    // 5
+    );
+    if (!rowsRel.length) {
+        ui.alert('❌ Неправильний вибір рядків.');
+        e.range.uncheck();
+        return;
+    }
+
+    // 5) Вызываем сервис и сбрасываем чек
+    try {
+        UpdateCatalogService.updateRows(rowsRel, cfg);
+    } finally {
+        e.range.uncheck();
+    }
 }
 
 // ===== INPUT ID =====
