@@ -39,7 +39,9 @@ function getAddRowCatalogConfig() {
 
     // 1) вырезаем всё между скобок и режем на args по ";"
     const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
-    const args = body.split(';').map(s => s.trim());
+    // Топ-левел сплит, сохраняющий целостность строковых аргументов
+    const args = splitArgsTopLevel(body).map(s => s.trim());
+
     if (args.length < 11) throw new Error(`Ожидал 11 аргументов, получил ${args.length}`);
 
     // 2) Первый аргумент: 'CRUD КАТАЛОГ'!D1000
