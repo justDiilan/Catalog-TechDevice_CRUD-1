@@ -183,52 +183,50 @@ function onEdit_checkBoxCatalog(e) {
 // ===== INPUT ID =====
 function onEdit_inputIdCatalog(e) {
     const cfg = getInputIdCatalogConfig();
-    const sh = e.range.getSheet();
-    const r = e.range.getRow();
-    const c = e.range.getColumn();
-    const ui = SpreadsheetApp.getUi();
+    const sh  = e.range.getSheet();
+    const r   = e.range.getRow();
+    const c   = e.range.getColumn();
+    const ui  = SpreadsheetApp.getUi();
 
-    // Проверяем лист, строку, колонку и чек
-    const [startRow, endRow] = cfg.targetRowsRange.split(':').map(Number);
-    if (
-        sh.getName() !== cfg.sourceSheetName ||
-        r < startRow || r > endRow ||
-        c !== cfg.triggerCol ||
-        !e.range.isChecked()
-    ) return;
+    // 1) только нужный лист и ячейка в диапазоне triggerRangeA1
+    if (sh.getName() !== cfg.sourceSheetName) return;
+    if (! _isInRange1D(e.range, cfg.triggerRangeA1)) return;
+
+    // 2) только когда ставят галочку
+    if (!e.range.isChecked()) return;
 
     try {
-        // Берём ключ (например, Артикул) из того же ряда, соседняя колонка:
-        const key = sh.getRange(r, cfg.triggerCol - 1).getValue().toString().trim();
+        // 3) Берём ключ из соседнего столбца (triggerCol−1)
+        const key = sh.getRange(r, cfg.triggerCol - 1)
+            .getValue().toString().trim();
         if (!key) {
-            ui.alert('⚠️ У цій рядку немає ключа для підстановки.');
+            ui.alert('⚠️ У цій рядку немає ключа.');
             return;
         }
 
-        // Ищем этот ключ на листе-результате:
-        const ss = SpreadsheetApp.getActiveSpreadsheet();
-        const destSheet = ss.getSheetByName(cfg.resultSheetName);
-        const data = destSheet
-            .getRange(cfg.headerRow + 1, cfg.sourceKeyCol, destSheet.getLastRow() - cfg.headerRow)
-            .getValues()
-            .flat();
-        const idx = data.indexOf(key);
-        if (idx === -1) {
-            ui.alert(`⚠️ Ключ "${key}" не знайдено на аркуші "${cfg.resultSheetName}".`);
+        // 4) Ищем ключ в листе-результате
+        const ss   = SpreadsheetApp.getActive();
+        const dest = ss.getSheetByName(cfg.resultSheetName);
+        const allKeys = dest
+            .getRange(cfg.headerRow + 1, cfg.sourceKeyCol,
+                dest.getLastRow() - cfg.headerRow, 1)
+            .getValues().flat()
+            .map(v => v.toString().trim());
+        const idx = allKeys.indexOf(key);
+        if (idx < 0) {
+            ui.alert(`⚠️ Ключ "${key}" не знайдено.`);
             return;
         }
 
-        // Подставляем найденный ID в ячейку, где у вас должна быть формула:
-        // допустим, это cfg.outputCellA1, или же фиксированная ячейка H3
-        const outputCell = ss.getRange(cfg.outputSheetName + '!' + cfg.outputCellA1);
-        outputCell.setValue(key);
+        // 5) Записываем в outputCellA1
+        ss.getRange(cfg.resultSheetName + '!' + cfg.outputCellA1)
+            .setValue(key);
 
-        CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID for key "${key}"`);
+        CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID "${key}"`);
     } catch (err) {
         ui.alert(`❌ Помилка підстановки ID: ${err.message}`);
         CatalogLog(OperationType.INPUT, StatusType.ERROR, err.message);
     } finally {
-        // Сбросим чек-бокс, чтобы можно было повторить
         e.range.uncheck();
     }
 }

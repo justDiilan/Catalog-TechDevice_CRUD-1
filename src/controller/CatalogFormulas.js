@@ -58,23 +58,26 @@ function CFG_EditCatalog(triggerCellA1,
 
 /**
  * @customfunction
- * =CFG_InputIdCatalog(
- *   "CRUD КАТАЛОГ";
- *   "КАТАЛОГ";
- *   "1005:1009";
- *   6;
- *   "[F:N;CM:DI;DM:GF;GH:GW]";
- *   "[DH]";
- *   '["Результати та перевірка","Хар-ки пристроїв"]'
- * )
+ * @param {A1Notation} triggerRangeA1     'CRUD КАТАЛОГ'!D1000
+ * @param {string}     resultSheetName    "КАТАЛОГ"
+ * @param {string}     targetRowsRange    "1000:1004"
+ * @param {number}     triggerCol         4
+ * @param {number}     headerRow          5
+ * @param {number}     sourceKeyCol       3
+ * @param {string}     outputCellA1       "H3"
+ * @param {string}     ignoredHeadersJson JSON-массив
+ * @return {string}                      "OK"
  */
-function CFG_InputIdCatalog(sourceSheetName,
-                            resultSheetName,
-                            targetRowsRange,
-                            triggerCol,
-                            blockRanges,
-                            ignoreColsRanges,
-                            ignoredHeadersJson) {
+function CFG_InputIdCatalog(
+    triggerRangeA1,
+    resultSheetName,
+    targetRowsRange,
+    triggerCol,
+    headerRow,
+    sourceKeyCol,
+    outputCellA1,
+    ignoredHeadersJson
+) {
   return "OK";
 }
 

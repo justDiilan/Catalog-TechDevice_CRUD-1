@@ -143,19 +143,32 @@ function getInputIdCatalogConfig() {
     }
 
     const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
-    const args = splitArgsTopLevel(body);
-    if (args.length < 7) {
-        throw new Error(`Ожидал 7 аргументов в A3, получил ${args.length}`);
+    const args = splitArgsTopLevel(body).map(s => s.trim());
+    if (args.length < 8) {
+        throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
     }
 
-    const sourceSheetName  = args[0].replace(/^"+|"+$/g,'');
-    const resultSheetName  = args[1].replace(/^"+|"+$/g,'');
-    const targetRowsRange  = args[2].replace(/^"+|"+$/g,'');
-    const triggerCol       = Number(args[3]);
-    const blockRanges      = args[4].replace(/^"+|"+$/g,'');
-    const ignoreColsRanges = args[5].replace(/^"+|"+$/g,'');
+    // 1) triggerRangeA1
+    const triggerRangeA1 = args[0].replace(/^['"]+|['"]+$/g, '');
+    const [sheetRaw, cellA1] = args[0].split('!');
+    const sourceSheetName = sheetRaw.replace(/^['"]+|['"]+$/g, '');
 
-    let rawIgnored = args[6].trim();
+    // 2) resultSheetName
+    const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
+
+    // 3) targetRowsRange
+    const targetRowsRange = args[2].replace(/^['"]+|['"]+$/g, '');
+
+    // 4–6) числовые
+    const triggerCol   = Number(args[3]);
+    const headerRow    = Number(args[4]);
+    const sourceKeyCol = Number(args[5]);
+
+    // 7) outputCellA1
+    const outputCellA1 = args[6].replace(/^['"]+|['"]+$/g, '');
+
+    // 8) ignoredHeadersJson → массив
+    let rawIgnored = args[7];
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
@@ -164,16 +177,17 @@ function getInputIdCatalogConfig() {
     const ignoredHeaders = JSON.parse(rawIgnored);
 
     return {
-        sourceSheetName,
-        resultSheetName,
-        targetRowsRange,
-        triggerCol,
-        blockRanges,
-        ignoreColsRanges,
-        ignoredHeaders
+        sourceSheetName,   // 'CRUD КАТАЛОГ'
+        triggerRangeA1,    // 'D1000'
+        resultSheetName,   // 'КАТАЛОГ'
+        targetRowsRange,   // '1000:1004'
+        triggerCol,        // 4
+        headerRow,         // 5
+        sourceKeyCol,      // 3
+        outputCellA1,      // 'H3'
+        ignoredHeaders     // [...]
     };
 }
-
 
 function getDeleteCatalogConfig() {
     const ss   = SpreadsheetApp.getActive();
