@@ -111,7 +111,11 @@ function onEdit_addRowCatalog(e) {
     }
 
     try {
-        AddCatalogService.addRows(rowsAbs, cfg);
+        const { added, skipped } = AddCatalogService.addRows(rowsAbs, cfg);
+        ui.alert(
+            `✅ Додано: ${added.length}.\n⚠️ Пропущено: ${skipped.length}.`,
+            ui.ButtonSet.OK
+        );
     } catch (error) {
         Logger.log('❌ Error in AddCatalogService: ' + error.stack);
         ui.alert(
