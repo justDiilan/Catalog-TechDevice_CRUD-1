@@ -35,42 +35,46 @@ function splitArgsTopLevel(str) {
 function getAddRowCatalogConfig() {
     const ss = SpreadsheetApp.getActive();
     const f  = ss.getRange('ConfigCat!A1').getFormula();
-    if (!f.includes('CFG_AddRowCatalog(')) {
-        throw new Error('В ConfigCat!A1 нет CFG_AddRowCatalog');
-    }
-    const body = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
+    if (!f.includes('CFG_AddRowCatalog(')) throw new Error('В ConfigCat!A1 нет CFG_AddRowCatalog');
+
+    // 1) вырезаем всё между скобок и режем на args по ";"
+    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
     const args = body.split(';').map(s => s.trim());
-    if (args.length < 11) {
-        throw new Error(`Ожидал 11 аргументов, получил ${args.length}`);
-    }
+    if (args.length < 11) throw new Error(`Ожидал 11 аргументов, получил ${args.length}`);
 
-    // 1) 'CRUD КАТАЛОГ'!D1000
-    const [crudRaw, crudRange] = args[0].split('!');
-    // 2) 'КАТАЛОГ'!D1001
-    const [resRaw,   resRange ] = args[1].split('!');
+    // 2) Первый аргумент: 'CRUD КАТАЛОГ'!D1000
+    const [crudRaw, crudRangeA1] = args[0].split('!');
+    // 3) Второй: 'КАТАЛОГ'!D1001
+    const [resRaw, resRangeA1]   = args[1].split('!');
 
-    const headerRow     = Number(args[2]); // 5
-    const baseRow       = Number(args[3]); // 1000
-    const maxOffset     = Number(args[4]); // 5
-    const startCol      = Number(args[5]); // откуда брать данные в CRUD
-    const triggerCol    = Number(args[6]); // где чекбокс
-    const keyOffset     = Number(args[7]); // колонка Артикул в CRUD
-    const destInsertCol = Number(args[8]); // колонка начала вставки в КАТАЛОГ
-    const blockRanges   = args[9].replace(/^"+|"+$/g,'');
-    // 11) ignoredHeaders JSON
+    // 4–8) числовые параметры
+    const headerRow     = Number(args[2]);
+    const baseRow       = Number(args[3]);
+    const maxOffset     = Number(args[4]);
+    const startCol      = Number(args[5]);
+    const triggerCol    = Number(args[6]);
+    const keyOffset     = Number(args[7]);
+    const destInsertCol = Number(args[8]);
+
+    // 9) blockRanges — просто строка, без JSON.parse
+    const blockRanges = args[9].replace(/^"+|"+$/g, '');
+
+    // 10) ignoredHeadersJson — JSON-массив, разбираем его
     let rawIgnored = args[10].trim();
+    // удаляем внешние кавычки, если они есть
     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
         rawIgnored = rawIgnored.slice(1, -1);
     }
-    rawIgnored = rawIgnored.replace(/""/g,'"');
+    // двойные кавычки "" → "
+    rawIgnored = rawIgnored.replace(/""/g, '"');
     const ignoredHeaders = JSON.parse(rawIgnored);
 
     return {
-        triggerSheetName: crudRaw.replace(/^['"]+|['"]+$/g,''),
-        triggerRangeA1:   crudRange.replace(/^['"]+|['"]+$/g,''),
-        resultSheetName:  resRaw.replace(/^['"]+|['"]+$/g,''),
-        resultRangeA1:    resRange.replace(/^['"]+|['"]+$/g,''),
+        triggerSheetName: crudRaw.replace(/^['"]+|['"]+$/g, ''),
+        triggerRangeA1:   crudRangeA1.replace(/^['"]+|['"]+$/g, ''),
+        resultSheetName:  resRaw.replace(/^['"]+|['"]+$/g, ''),
+        resultRangeA1:    resRangeA1.replace(/^['"]+|['"]+$/g, ''),
         headerRow,
         baseRow,
         maxOffset,
@@ -78,8 +82,8 @@ function getAddRowCatalogConfig() {
         triggerCol,
         keyOffset,
         destInsertCol,
-        blockRanges,
-        ignoredHeaders
+        blockRanges,      // строка вида "F:N;CM:DI;…"
+        ignoredHeaders    // чистый массив строк
     };
 }
 
