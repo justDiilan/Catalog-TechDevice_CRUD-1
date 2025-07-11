@@ -1,26 +1,31 @@
 /**
  * @customfunction
- * =CFG_AddRowCatalog(
- *   'CRUD КАТАЛОГ'!D3:H3;
- *   'КАТАЛОГ'!D1000;
- *   1000;
- *   1000;
- *   5;
- *   1;
- *   4;
- *   "[F:N;CM:DI;DM:GF;GH:GW]";
- *   '["Результати та перевірка","Функція технічна Чернетка","Хар-ки пристроїв","Хар-ки Сенсорів"]'
- * )
+ * @param {A1Notation} triggerRangeA1     'CRUD КАТАЛОГ'!D1000
+ * @param {A1Notation} resultTriggerCellA1 'КАТАЛОГ'!D1001
+ * @param {number}     headerRow
+ * @param {number}     baseRow
+ * @param {number}     maxOffset
+ * @param {number}     startCol
+ * @param {number}     triggerCol
+ * @param {number}     keyOffset
+ * @param {number}     destInsertCol
+ * @param {string}     blockRanges
+ * @param {string}     ignoredHeadersJson
+ * @return {string}   "OK"
  */
-function CFG_AddRowCatalog(triggerRangeA1,
-                           resultTriggerCellA1,
-                           headerRow,
-                           baseRow,
-                           maxOffset,
-                           startCol,
-                           triggerCol,
-                           blockRanges,
-                           ignoredHeadersJson) {
+function CFG_AddRowCatalog(
+    triggerRangeA1,
+    resultTriggerCellA1,
+    headerRow,
+    baseRow,
+    maxOffset,
+    startCol,
+    triggerCol,
+    keyOffset,
+    destInsertCol,
+    blockRanges,
+    ignoredHeadersJson
+) {
   return "OK";
 }
 

@@ -66,68 +66,52 @@ function parseRowRangeInput(txt, a, b) {
 
 // ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
-    const cfg = getAddRowCatalogConfig();
-    Logger.log('onEdit_addRowCatalog ▶ cfg=%s', JSON.stringify(cfg));
-    const sh = e.range.getSheet();
-    const row = e.range.getRow();
-    const col = e.range.getColumn();
-    const a1 = e.range.getA1Notation();
-    Logger.log('onEdit_addRowCatalog ▶ sheet=%s, a1=%s, checked=%s',
-        sh.getName(), a1, e.range.isChecked());
-
-    if (sh.getName() !== cfg.triggerSheetName) {
-        Logger.log('SKIP add ▶ wrong sheet');
-        return;
-    }
-    if (!_isInRange1D(e.range, cfg.triggerRangeA1)) {
-        Logger.log('SKIP add ▶ out of trigger range ↪ a1=%s, range=%s',
-            a1, cfg.triggerRangeA1);
-        return;
-    }
-    if (!e.range.isChecked()) {
-        Logger.log('SKIP add ▶ not a checked box');
-        return;
-    }
-
-    Logger.log('PASS add ▶ launching ADD logic');
     const ui = SpreadsheetApp.getUi();
-    // правильный вызов alert с ButtonSet
-    const resp = ui.alert(
+    const cfg = getAddRowCatalogConfig();
+    Logger.log('ADD ▶ cfg=%s', JSON.stringify(cfg));
+
+    const sh = e.range.getSheet();
+    const a1 = e.range.getA1Notation();
+    if (sh.getName() !== cfg.triggerSheetName ||
+        !_isInRange1D(e.range, cfg.triggerRangeA1) ||
+        !e.range.isChecked()) {
+        return;
+    }
+
+    if (ui.alert(
         'Додавання',
-        'Додати рядки?',
+        'Додати рядки до «' + cfg.resultSheetName + '»?',
         ui.ButtonSet.YES_NO
-    );
-    if (resp !== ui.Button.YES) {
-        Logger.log('CANCEL add ▶ user declined');
+    ) !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }
 
     const promptRes = ui.prompt(
         'Які рядки додати?',
-        `Введіть номери в діапазон ${cfg.baseRow}:${cfg.baseRow + cfg.maxOffset - 1}`,
+        `Введіть номери в межах 1–${cfg.maxOffset}`,
         ui.ButtonSet.OK_CANCEL
     );
     if (promptRes.getSelectedButton() !== ui.Button.OK) {
-        Logger.log('CANCEL add ▶ user canceled prompt');
         e.range.uncheck();
         return;
     }
 
-    const rows = parseRowRangeInput(promptRes.getResponseText(), cfg.baseRow, cfg.maxOffset);
-    if (!rows.length) {
-        Logger.log('ERROR add ▶ invalid row selection');
-        ui.alert(
-            'Помилка',
-            'Неправильний вибір рядків.',
-            ui.ButtonSet.OK
-        );
+    // Парсим абсолютные номера
+    const rowsAbs = parseRowRangeInputAbsolute(
+        promptRes.getResponseText(),
+        cfg.baseRow,
+        cfg.maxOffset
+    );
+    Logger.log('ADD ▶ rowsAbs=%s', JSON.stringify(rowsAbs));
+    if (!rowsAbs.length) {
+        ui.alert('❌ Неправильний вибір рядків.');
         e.range.uncheck();
         return;
     }
 
     try {
-        AddCatalogService.addRows(rows, cfg);
+        AddCatalogService.addRows(rowsAbs, cfg);
     } finally {
         e.range.uncheck();
     }

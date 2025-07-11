@@ -106,3 +106,50 @@ function safeClearCrudCat(sheet, row, crudHdr, dlCol) {
     sheet.getRange(row, col).clearContent();
   });
 }
+
+/**
+ * Для ADD: из ввода "1,3:4" и параметров baseRow,maxOffset
+ * возвращает абсолютные номера строк CRUD (1000…1004).
+ * @param {string} txt
+ * @param {number} baseRow
+ * @param {number} maxOffset
+ * @returns {number[]}
+ */
+function parseRowRangeInputAbsolute(txt, baseRow, maxOffset) {
+  return txt
+      .split(/[,;\s]+/)
+      .flatMap(tok => {
+        if (!tok) return [];
+        if (tok.includes(':')) {
+          const [a,b] = tok.split(':').map(Number);
+          if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
+          return Array.from({length: b-a+1}, (_,i) => a + i);
+        }
+        const n = Number(tok);
+        return Number.isInteger(n) ? [n] : [];
+      })
+      .filter(n => n >= 1 && n <= maxOffset)
+      .map(rel => baseRow + rel - 1);
+}
+
+/**
+ * Для EDIT: из ввода "1,3:4" и maxOffset возвращает относительные [1…5].
+ * @param {string} txt
+ * @param {number} maxOffset
+ * @returns {number[]}
+ */
+function parseRowRangeInputRelative(txt, maxOffset) {
+  return txt
+      .split(/[,;\s]+/)
+      .flatMap(tok => {
+        if (!tok) return [];
+        if (tok.includes(':')) {
+          const [a,b] = tok.split(':').map(Number);
+          if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
+          return Array.from({length: b-a+1}, (_,i) => a + i);
+        }
+        const n = Number(tok);
+        return Number.isInteger(n) ? [n] : [];
+      })
+      .filter(n => n >= 1 && n <= maxOffset);
+}
