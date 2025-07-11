@@ -112,6 +112,12 @@ function onEdit_addRowCatalog(e) {
 
     try {
         AddCatalogService.addRows(rowsAbs, cfg);
+    } catch (error) {
+        Logger.log('❌ Error in AddCatalogService: ' + error.stack);
+        ui.alert(
+            '❌ Помилка при додаванні: ' + error.message,
+            ui.ButtonSet.OK
+        );
     } finally {
         e.range.uncheck();
     }

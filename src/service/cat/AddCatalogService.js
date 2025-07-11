@@ -30,11 +30,16 @@ const AddCatalogService = {
 
             // 4) Вставляем в result, начиная с cfg.destInsertCol
             const insertRow = result.getLastRow() + 1;
-            result
-                .getRange(insertRow, cfg.destInsertCol, 1, width)
-                .setValues(vals);
-
-            added.push(art);
+            try {
+                result
+                    .getRange(insertRow, cfg.destInsertCol, 1, width)
+                    .setValues(vals);
+                added.push(art);
+            } catch (e) {
+                // если ошибка связана с валидацией — просто логируем и пропускаем
+                Logger.log(`⚠️ Row ${insertRow}: failed to setValues — ${e.message}`);
+                skipped.push(art);
+            }
         });
 
         SpreadsheetApp.getUi().alert(`✅ Додано: ${added.length}. Пропущено: ${skipped.length}.`);
