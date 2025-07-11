@@ -34,25 +34,35 @@ function _isInRange1D(range, rangeA1) {
 }
 
 /**
- * @param {string} txt       — ввод "1,3:4"
- * @param {number} maxOffset — например 5
- * @returns {number[]}       — относительные номера [1..5]
+ * Универсальный парсер:
+ * - если передан baseRow, -- выдаёт абсолютные строки
+ * - если нет, — относительные (1…maxOffset)
+ *
+ * @param {string}  txt
+ * @param {number}  a
+ * @param {number?} b
+ * @returns {number[]}
  */
-function parseRowRangeInput(txt, maxOffset) {
-    return txt
-        .split(/[,;\s]+/)
-        .flatMap(tok => {
-            if (tok.includes(':')) {
-                const [a,b] = tok.split(':').map(Number);
-                if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
-                return Array.from({length: b - a + 1}, (_, i) => a + i);
-            }
-            const n = Number(tok);
-            return Number.isInteger(n) ? [n] : [];
-        })
-        .filter(n => n >= 1 && n <= maxOffset);
-}
+function parseRowRangeInput(txt, a, b) {
+    const toks = txt.split(/[,;\s]+/).filter(Boolean);
+    const maxOffset = (b == null ? a : b);
+    const rels = toks.flatMap(tok => {
+        if (tok.includes(':')) {
+            const [x, y] = tok.split(':').map(Number);
+            if (!Number.isInteger(x) || !Number.isInteger(y)) return [];
+            return Array.from({length: y - x + 1}, (_, i) => x + i);
+        }
+        const n = Number(tok);
+        return Number.isInteger(n) ? [n] : [];
+    }).filter(n => n >= 1 && n <= maxOffset);
 
+    // если есть второй аргумент b — возвращаем абсолютные
+    if (b != null) {
+        return rels.map(rel => a + rel - 1);
+    }
+    // иначе — относительные
+    return rels;
+}
 
 // ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
