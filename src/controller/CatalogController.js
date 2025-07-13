@@ -237,11 +237,13 @@ function onEdit_deleteCatalogRow(e) {
     const sh = e.range.getSheet();
     const a1 = e.range.getA1Notation();
     const ui = SpreadsheetApp.getUi();
+    Logger.log('DELETE ▶ cfg=%s', JSON.stringify(cfg));
 
     if (
         sh.getName() !== cfg.triggerSheetName ||
         a1 !== cfg.triggerCellA1 ||
         !e.range.isChecked()
+        Logger.log('DELETE ▶ cfg=%s', JSON.stringify(cfg));
     ) return;
 
     if (ui.alert('Видалення', 'Видалити запис з каталогу?', 'YES_NO') !== ui.Button.YES) {
