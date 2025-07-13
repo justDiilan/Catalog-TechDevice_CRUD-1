@@ -245,7 +245,7 @@ function onEdit_deleteCatalogRow(e) {
         !e.range.isChecked()
     ) return;
 
-    if (ui.alert('Видалення', 'Видалити запис з каталогу?', 'YES_NO') !== ui.Button.YES) {
+    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) {
         e.range.uncheck();
         return;
     }
