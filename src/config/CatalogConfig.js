@@ -190,14 +190,28 @@ function getInputIdCatalogConfig() {
 }
 
 function getDeleteCatalogConfig() {
-    const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('ConfigCat!A4').getFormula();
-    const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
-        .split(';').map(s=>s.trim());
-    if (args.length < 2) throw new Error('Ожидал 2 аргумента в A4');
-    const trg = _parseTrigger(args[0]);
+    const ss = SpreadsheetApp.getActive();
+    const f  = ss.getRange('ConfigCat!A4').getFormula();
+    if (!f.includes('CFG_DeleteCatalogRow(')) {
+        throw new Error('В ConfigCat!A4 нет CFG_DeleteCatalogRow');
+    }
+    // топ-левел сплит, чтобы не разбить по ; внутри кавычек
+    const args = splitArgsTopLevel(
+        f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
+    ).map(s => s.trim());
+    if (args.length < 3) {
+        throw new Error(`Ожидал 3 аргумента, получил ${args.length}`);
+    }
+    // 1) любая ячейка для имени листа
+    const trgAny = _parseTrigger(args[0]);
+    // 2) чек-бокс
+    const trgChk = _parseTrigger(args[1]);
+    // 3) имя листа-результата
+    const resultSheetName = args[2].replace(/^['"]+|['"]+$/g, '');
+
     return {
-        triggerSheetName: trg.sheetName,
-        triggerCellA1:    trg.cellA1
+        triggerSheetName: trgAny.sheetName,
+        triggerCellA1:    trgChk.cellA1,
+        resultSheetName
     };
 }

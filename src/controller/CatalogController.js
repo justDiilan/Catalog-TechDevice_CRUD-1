@@ -237,7 +237,6 @@ function onEdit_deleteCatalogRow(e) {
     const sh = e.range.getSheet();
     const a1 = e.range.getA1Notation();
     const ui = SpreadsheetApp.getUi();
-    Logger.log('DELETE ▶ cfg=%s', JSON.stringify(cfg));
 
     if (
         sh.getName() !== cfg.triggerSheetName ||
@@ -245,11 +244,10 @@ function onEdit_deleteCatalogRow(e) {
         !e.range.isChecked()
     ) return;
 
-    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) {
+    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.YES_NO) !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }
 
     DeleteCatalogService.deleteRow(cfg);
-    e.range.uncheck();
 }

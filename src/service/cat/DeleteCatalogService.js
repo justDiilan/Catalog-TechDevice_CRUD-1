@@ -11,6 +11,7 @@ const DeleteCatalogService = {
     const msgMissing = `CRUD="${cfg.triggerSheetName}", RESULT="${cfg.resultSheetName}"`;
     if (!crud || !result) {
       ui.alert(`❌ Один з листів не знайдено: ${msgMissing}`);
+      Logger.log(`❌ Один з листів не знайдено: ${msgMissing}`);
       CatalogLog(OperationType.DELETE, StatusType.ERROR, msgMissing);
       if (crud) crud.getRange(cfg.triggerCellA1).uncheck();
       return;
@@ -21,6 +22,7 @@ const DeleteCatalogService = {
     if (!key) {
       ui.alert('⚠️ Порожній ключ.');
       crud.getRange(cfg.triggerCellA1).uncheck();
+      Logger.log('⚠️ Порожній ключ.');
       CatalogLog(OperationType.DELETE, StatusType.ERROR, 'Empty key');
       return;
     }
@@ -32,6 +34,7 @@ const DeleteCatalogService = {
       if (data[i].includes(key)) {
         result.deleteRow(i+1);
         ui.alert(`✅ Видалено "${key}".`);
+        Logger.log(`✅ Видалено "${key}".`);
         CatalogLog(OperationType.DELETE, StatusType.SUCCESS, `Deleted ${key}`);
         found = true;
         break;
@@ -40,6 +43,7 @@ const DeleteCatalogService = {
     if (!found) {
       const msg = `Не знайдено "${key}"`;
       ui.alert(`⚠️ ${msg}`);
+      Logger.log(`⚠️ ${msg}`);
       CatalogLog(OperationType.DELETE, StatusType.ERROR, msg);
     }
 

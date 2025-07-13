@@ -83,11 +83,12 @@ function CFG_InputIdCatalog(
 
 /**
  * @customfunction
- * =CFG_DeleteCatalogRow(
- *   'CRUD КАТАЛОГ'!C3;
- *   'CRUD КАТАЛОГ'!D1010
- * )
+ * @param {A1Notation} triggerAnyCell      Любая ячейка на CRUD-листe, напр. 'CRUD КАТАЛОГ'!C3
+ * @param {A1Notation} triggerCheckBoxA1   Чек-бокс, напр. 'CRUD КАТАЛОГ'!D1010
+ * @param {string}     resultSheetName     Имя листа-результата, напр. "КАТАЛОГ"
+ * @return {string}                        Всегда "OK"
  */
-function CFG_DeleteCatalogRow(triggerSheetAnyCell, triggerCheckBoxA1) {
+function CFG_DeleteCatalogRow(triggerAnyCell, triggerCheckBoxA1, resultSheetName) {
   return "OK";
 }
+
