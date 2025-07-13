@@ -243,7 +243,6 @@ function onEdit_deleteCatalogRow(e) {
         sh.getName() !== cfg.triggerSheetName ||
         a1 !== cfg.triggerCellA1 ||
         !e.range.isChecked()
-        Logger.log('DELETE ▶ cfg=%s', JSON.stringify(cfg));
     ) return;
 
     if (ui.alert('Видалення', 'Видалити запис з каталогу?', 'YES_NO') !== ui.Button.YES) {
