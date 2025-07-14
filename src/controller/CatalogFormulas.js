@@ -56,39 +56,39 @@ function CFG_EditCatalog(triggerCellA1,
   return "OK";
 }
 
-/**
- * @customfunction
- * @param {A1Notation} triggerRangeA1     'CRUD КАТАЛОГ'!D1000
- * @param {string}     resultSheetName    "КАТАЛОГ"
- * @param {string}     targetRowsRange    "1000:1004"
- * @param {number}     triggerCol         4
- * @param {number}     headerRow          5
- * @param {number}     sourceKeyCol       3
- * @param {string}     outputCellA1       "H3"
- * @param {string}     ignoredHeadersJson JSON-массив
- * @return {string}                      "OK"
- */
-function CFG_InputIdCatalog(
-    triggerRangeA1,
-    resultSheetName,
-    targetRowsRange,
-    triggerCol,
-    headerRow,
-    sourceKeyCol,
-    outputCellA1,
-    ignoredHeadersJson
-) {
-  return "OK";
-}
+// /**
+//  * @customfunction
+//  * @param {A1Notation} triggerRangeA1     'CRUD КАТАЛОГ'!D1000
+//  * @param {string}     resultSheetName    "КАТАЛОГ"
+//  * @param {string}     targetRowsRange    "1000:1004"
+//  * @param {number}     triggerCol         4
+//  * @param {number}     headerRow          5
+//  * @param {number}     sourceKeyCol       3
+//  * @param {string}     outputCellA1       "H3"
+//  * @param {string}     ignoredHeadersJson JSON-массив
+//  * @return {string}                      "OK"
+//  */
+// function CFG_InputIdCatalog(
+//     triggerRangeA1,
+//     resultSheetName,
+//     targetRowsRange,
+//     triggerCol,
+//     headerRow,
+//     sourceKeyCol,
+//     outputCellA1,
+//     ignoredHeadersJson
+// ) {
+//   return "OK";
+// }
 
 /**
  * @customfunction
- * @param {A1Notation} triggerAnyCell      Любая ячейка на CRUD-листe, напр. 'CRUD КАТАЛОГ'!C3
- * @param {A1Notation} triggerCheckBoxA1   Чек-бокс, напр. 'CRUD КАТАЛОГ'!D1010
- * @param {string}     resultSheetName     Имя листа-результата, напр. "КАТАЛОГ"
- * @return {string}                        Всегда "OK"
+ * @param {A1Notation} triggerAnyCell    Любая клетка на CRUD-листе
+ * @param {A1Notation} triggerCheckA1   Чек-бокс-ячейка
+ * @param {string}     resultSheetName  Имя листа «КАТАЛОГ»
+ * @param {number}     keyCol           Колонка в CRUD, где Артикул (F→6)
+ * @return {string}                     Всегда "OK"
  */
-function CFG_DeleteCatalogRow(triggerAnyCell, triggerCheckBoxA1, resultSheetName) {
+function CFG_DeleteCatalogRow(triggerAnyCell, triggerCheckA1, resultSheetName, keyCol) {
   return "OK";
 }
-

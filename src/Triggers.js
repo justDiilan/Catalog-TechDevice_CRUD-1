@@ -24,7 +24,7 @@ function initTriggers() {
 
     createcheckBoxCatalog(spreadsheet, summary);
 
-    createinputIdCatalog(spreadsheet, summary);
+    //createinputIdCatalog(spreadsheet, summary);
 
     createDeleteTechDeviceTrigger(spreadsheet, summary);
 
@@ -121,16 +121,16 @@ function createcheckBoxCatalog(spreadsheet, summary) {
     summary.push(msg);
 }
 
-function createinputIdCatalog(spreadsheet, summary) {
-    const triggerName = "onEdit_inputIdCatalog";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}
+// function createinputIdCatalog(spreadsheet, summary) {
+//     const triggerName = "onEdit_inputIdCatalog";
+//     ScriptApp.newTrigger(triggerName)
+//         .forSpreadsheet(spreadsheet)
+//         .onEdit()
+//         .create();
+//     const msg = "✅ Created trigger: " + triggerName;
+//     Logger.log(msg);
+//     summary.push(msg);
+// }
 
 function createDeleteCatalogRow(spreadsheet, summary) {
     const triggerName = "onEdit_deleteCatalogRow";

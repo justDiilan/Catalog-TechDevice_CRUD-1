@@ -181,70 +181,71 @@ function onEdit_checkBoxCatalog(e) {
 }
 
 // ===== INPUT ID =====
-function onEdit_inputIdCatalog(e) {
-    const cfg = getInputIdCatalogConfig();
-    const sh  = e.range.getSheet();
-    const r   = e.range.getRow();
-    const c   = e.range.getColumn();
-    const ui  = SpreadsheetApp.getUi();
-
-    // 1) только нужный лист и ячейка в диапазоне triggerRangeA1
-    if (sh.getName() !== cfg.sourceSheetName) return;
-    if (! _isInRange1D(e.range, cfg.triggerRangeA1)) return;
-
-    // 2) только когда ставят галочку
-    if (!e.range.isChecked()) return;
-
-    try {
-        // 3) Берём ключ из соседнего столбца (triggerCol−1)
-        const key = sh.getRange(r, cfg.triggerCol - 1)
-            .getValue().toString().trim();
-        if (!key) {
-            ui.alert('⚠️ У цій рядку немає ключа.');
-            return;
-        }
-
-        // 4) Ищем ключ в листе-результате
-        const ss   = SpreadsheetApp.getActive();
-        const dest = ss.getSheetByName(cfg.resultSheetName);
-        const allKeys = dest
-            .getRange(cfg.headerRow + 1, cfg.sourceKeyCol,
-                dest.getLastRow() - cfg.headerRow, 1)
-            .getValues().flat()
-            .map(v => v.toString().trim());
-        const idx = allKeys.indexOf(key);
-        if (idx < 0) {
-            ui.alert(`⚠️ Ключ "${key}" не знайдено.`);
-            return;
-        }
-
-        // 5) Записываем в outputCellA1
-        ss.getRange(cfg.resultSheetName + '!' + cfg.outputCellA1)
-            .setValue(key);
-
-        CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID "${key}"`);
-    } catch (err) {
-        ui.alert(`❌ Помилка підстановки ID: ${err.message}`);
-        CatalogLog(OperationType.INPUT, StatusType.ERROR, err.message);
-    } finally {
-        e.range.uncheck();
-    }
-}
+// function onEdit_inputIdCatalog(e) {
+//     const cfg = getInputIdCatalogConfig();
+//     const sh  = e.range.getSheet();
+//     const r   = e.range.getRow();
+//     const c   = e.range.getColumn();
+//     const ui  = SpreadsheetApp.getUi();
+//
+//     // 1) только нужный лист и ячейка в диапазоне triggerRangeA1
+//     if (sh.getName() !== cfg.sourceSheetName) return;
+//     if (! _isInRange1D(e.range, cfg.triggerRangeA1)) return;
+//
+//     // 2) только когда ставят галочку
+//     if (!e.range.isChecked()) return;
+//
+//     try {
+//         // 3) Берём ключ из соседнего столбца (triggerCol−1)
+//         const key = sh.getRange(r, cfg.triggerCol - 1)
+//             .getValue().toString().trim();
+//         if (!key) {
+//             ui.alert('⚠️ У цій рядку немає ключа.');
+//             return;
+//         }
+//
+//         // 4) Ищем ключ в листе-результате
+//         const ss   = SpreadsheetApp.getActive();
+//         const dest = ss.getSheetByName(cfg.resultSheetName);
+//         const allKeys = dest
+//             .getRange(cfg.headerRow + 1, cfg.sourceKeyCol,
+//                 dest.getLastRow() - cfg.headerRow, 1)
+//             .getValues().flat()
+//             .map(v => v.toString().trim());
+//         const idx = allKeys.indexOf(key);
+//         if (idx < 0) {
+//             ui.alert(`⚠️ Ключ "${key}" не знайдено.`);
+//             return;
+//         }
+//
+//         // 5) Записываем в outputCellA1
+//         ss.getRange(cfg.resultSheetName + '!' + cfg.outputCellA1)
+//             .setValue(key);
+//
+//         CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID "${key}"`);
+//     } catch (err) {
+//         ui.alert(`❌ Помилка підстановки ID: ${err.message}`);
+//         CatalogLog(OperationType.INPUT, StatusType.ERROR, err.message);
+//     } finally {
+//         e.range.uncheck();
+//     }
+// }
 
 // ===== DELETE ROW =====
 function onEdit_deleteCatalogRow(e) {
     const cfg = getDeleteCatalogConfig();
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
-    const ui = SpreadsheetApp.getUi();
+    const sh  = e.range.getSheet();
+    const a1  = e.range.getA1Notation();
+    const ui  = SpreadsheetApp.getUi();
 
     if (
-        sh.getName() !== cfg.triggerSheetName ||
-        a1 !== cfg.triggerCellA1 ||
+        sh.getName()      !== cfg.triggerSheetName ||
+        a1                !== cfg.triggerCellA1 ||
         !e.range.isChecked()
     ) return;
 
-    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.YES_NO) !== ui.Button.YES) {
+    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.YES_NO)
+        !== ui.Button.YES) {
         e.range.uncheck();
         return;
     }

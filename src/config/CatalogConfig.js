@@ -135,83 +135,77 @@ function getEditCatalogConfig() {
     };
 }
 
-function getInputIdCatalogConfig() {
-    const ss = SpreadsheetApp.getActive();
-    const f  = ss.getRange('ConfigCat!A3').getFormula();
-    if (!f.includes('CFG_InputIdCatalog(')) {
-        throw new Error('В ConfigCat!A3 нет CFG_InputIdCatalog');
-    }
-
-    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
-    const args = splitArgsTopLevel(body).map(s => s.trim());
-    if (args.length < 8) {
-        throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
-    }
-
-    // 1) triggerRangeA1
-    const triggerRangeA1 = args[0].replace(/^['"]+|['"]+$/g, '');
-    const [sheetRaw, cellA1] = args[0].split('!');
-    const sourceSheetName = sheetRaw.replace(/^['"]+|['"]+$/g, '');
-
-    // 2) resultSheetName
-    const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
-
-    // 3) targetRowsRange
-    const targetRowsRange = args[2].replace(/^['"]+|['"]+$/g, '');
-
-    // 4–6) числовые
-    const triggerCol   = Number(args[3]);
-    const headerRow    = Number(args[4]);
-    const sourceKeyCol = Number(args[5]);
-
-    // 7) outputCellA1
-    const outputCellA1 = args[6].replace(/^['"]+|['"]+$/g, '');
-
-    // 8) ignoredHeadersJson → массив
-    let rawIgnored = args[7];
-    if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
-        (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
-        rawIgnored = rawIgnored.slice(1, -1);
-    }
-    rawIgnored = rawIgnored.replace(/""/g, '"');
-    const ignoredHeaders = JSON.parse(rawIgnored);
-
-    return {
-        sourceSheetName,   // 'CRUD КАТАЛОГ'
-        triggerRangeA1,    // 'D1000'
-        resultSheetName,   // 'КАТАЛОГ'
-        targetRowsRange,   // '1000:1004'
-        triggerCol,        // 4
-        headerRow,         // 5
-        sourceKeyCol,      // 3
-        outputCellA1,      // 'H3'
-        ignoredHeaders     // [...]
-    };
-}
+// function getInputIdCatalogConfig() {
+//     const ss = SpreadsheetApp.getActive();
+//     const f  = ss.getRange('ConfigCat!A3').getFormula();
+//     if (!f.includes('CFG_InputIdCatalog(')) {
+//         throw new Error('В ConfigCat!A3 нет CFG_InputIdCatalog');
+//     }
+//
+//     const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
+//     const args = splitArgsTopLevel(body).map(s => s.trim());
+//     if (args.length < 8) {
+//         throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
+//     }
+//
+//     // 1) triggerRangeA1
+//     const triggerRangeA1 = args[0].replace(/^['"]+|['"]+$/g, '');
+//     const [sheetRaw, cellA1] = args[0].split('!');
+//     const sourceSheetName = sheetRaw.replace(/^['"]+|['"]+$/g, '');
+//
+//     // 2) resultSheetName
+//     const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
+//
+//     // 3) targetRowsRange
+//     const targetRowsRange = args[2].replace(/^['"]+|['"]+$/g, '');
+//
+//     // 4–6) числовые
+//     const triggerCol   = Number(args[3]);
+//     const headerRow    = Number(args[4]);
+//     const sourceKeyCol = Number(args[5]);
+//
+//     // 7) outputCellA1
+//     const outputCellA1 = args[6].replace(/^['"]+|['"]+$/g, '');
+//
+//     // 8) ignoredHeadersJson → массив
+//     let rawIgnored = args[7];
+//     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
+//         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
+//         rawIgnored = rawIgnored.slice(1, -1);
+//     }
+//     rawIgnored = rawIgnored.replace(/""/g, '"');
+//     const ignoredHeaders = JSON.parse(rawIgnored);
+//
+//     return {
+//         sourceSheetName,   // 'CRUD КАТАЛОГ'
+//         triggerRangeA1,    // 'D1000'
+//         resultSheetName,   // 'КАТАЛОГ'
+//         targetRowsRange,   // '1000:1004'
+//         triggerCol,        // 4
+//         headerRow,         // 5
+//         sourceKeyCol,      // 3
+//         outputCellA1,      // 'H3'
+//         ignoredHeaders     // [...]
+//     };
+// }
 
 function getDeleteCatalogConfig() {
-    const ss = SpreadsheetApp.getActive();
-    const f  = ss.getRange('ConfigCat!A4').getFormula();
-    if (!f.includes('CFG_DeleteCatalogRow(')) {
-        throw new Error('В ConfigCat!A4 нет CFG_DeleteCatalogRow');
-    }
-    // топ-левел сплит, чтобы не разбить по ; внутри кавычек
+    const ss  = SpreadsheetApp.getActive();
+    const f   = ss.getRange('ConfigCat!A4').getFormula();
     const args = splitArgsTopLevel(
         f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
-    ).map(s => s.trim());
-    if (args.length < 3) {
-        throw new Error(`Ожидал 3 аргумента, получил ${args.length}`);
-    }
-    // 1) любая ячейка для имени листа
-    const trgAny = _parseTrigger(args[0]);
-    // 2) чек-бокс
-    const trgChk = _parseTrigger(args[1]);
-    // 3) имя листа-результата
-    const resultSheetName = args[2].replace(/^['"]+|['"]+$/g, '');
+    ).map(s=>s.trim());
+    if (args.length !== 4) throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
+
+    const trgAny  = _parseTrigger(args[0]);
+    const trgChk  = _parseTrigger(args[1]);
+    const result  = args[2].replace(/^['"]+|['"]+$/g,'');
+    const keyCol  = Number(args[3]);
 
     return {
         triggerSheetName: trgAny.sheetName,
         triggerCellA1:    trgChk.cellA1,
-        resultSheetName
+        resultSheetName:  result,
+        keyCol
     };
 }
