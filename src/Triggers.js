@@ -18,6 +18,8 @@ function initTriggers() {
 
     createUpdateTechDeviceTrigger(spreadsheet, summary);
 
+    createDeleteTechDeviceTrigger(spreadsheet, summary);
+
     /* CATALOG */
 
     createaddRowCatalog(spreadsheet, summary);
@@ -25,8 +27,6 @@ function initTriggers() {
     createcheckBoxCatalog(spreadsheet, summary);
 
     //createinputIdCatalog(spreadsheet, summary);
-
-    createDeleteTechDeviceTrigger(spreadsheet, summary);
 
     createDeleteCatalogRow(spreadsheet, summary);
 

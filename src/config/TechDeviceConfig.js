@@ -14,47 +14,37 @@ function _parseTrigger(arg) {
 
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange("Config!A1");
-    const f    = cell.getFormula();
-    if (!f.includes("CFG_AddTechDevice(")) {
-        throw new Error("В Config!A1 нет CFG_AddTechDevice");
-    }
-    // вытаскиваем аргументы
-    const args = splitArgsTopLevel(
-        f.slice(f.indexOf("(") + 1, f.lastIndexOf(")"))
-    ).map(s => s.trim());
-    if (args.length !== 10) {
-        throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
-    }
+    const f    = ss.getRange('Config!A1').getFormula();
+    const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
+        .split(';').map(s=>s.trim());
+    if (args.length !== 10) throw new Error(`Ожидал 10 аргументів, отримав ${args.length}`);
 
-    // 1) chek‑cell
-    const trg = _parseTrigger(args[0]);
-    // 2) имя листа‑результата
-    const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, "");
-    // 3–8) числа
-    const headerRow  = Number(args[2]);
-    const baseRow    = Number(args[3]);
-    const maxOffset  = Number(args[4]);
-    const startCol   = Number(args[5]);
-    const triggerCol = Number(args[6]);
-    const keyOffset  = Number(args[7]);
-    // 9) блоки строк — оставляем строкой
-    const blockRanges = args[8].replace(/^['"]+|['"]+$/g, "");
-    // 10) ignoredHeaders из именованного диапазона
-    const ignoredHeaders = ss.getRangeByName(args[9]).getValues().flat();
+    // Парсим
+    const trg          = args[0].split('!');
+    const triggerSheet = trg[0].replace(/['"]+/g,'');
+    const triggerCell  = trg[1].replace(/['"]+/g,'');
+    const resultSheet  = args[1].replace(/"/g,'');
+    const headerRow    = Number(args[2]);
+    const baseRow      = Number(args[3]);
+    const maxOffset    = Number(args[4]);
+    const startCol     = Number(args[5]);
+    const triggerCol   = Number(args[6]);
+    const keyOffset    = Number(args[7]);
+    const blocks       = args[8].replace(/"/g,'');
+    const ignored      = JSON.parse(args[9].replace(/""/g,'"'));
 
     return {
-        triggerSheetName: trg.sheetName,
-        triggerCellA1:    trg.cellA1,
-        resultSheetName,
+        triggerSheetName: triggerSheet,
+        triggerCellA1:    triggerCell,
+        resultSheetName:  resultSheet,
         headerRow,
         baseRow,
         maxOffset,
         startCol,
         triggerCol,
         keyOffset,
-        blockRanges,
-        ignoredHeaders
+        blockRanges:      blocks,
+        ignoredHeaders:   ignored
     };
 }
 
