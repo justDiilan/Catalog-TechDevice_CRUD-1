@@ -12,34 +12,12 @@ function _parseTrigger(arg) {
     };
 }
 
-/**
- * @customfunction
- * =CFG_AddTechDevice(
- *   'CRUD Д пристроїв'!D274,     // чек‑бокс
- *   "Д пристроїв",               // имя листа-результата
- *   <headerRow>,                 // (5)
- *   <baseRow>,                   // (274)
- *   <maxOffset>,                 // (5)
- *   <startCol>,                  // (1)
- *   <triggerCol>,                // (4)
- *   <keyOffset>,                 // (5)
- *   "<blockRanges>",             // e.g. "[E:G;J:L;P:R]"
- *   IgnoredTechHeaders           // именованный диапазон массива
- * )
- */
-function CFG_AddTechDevice(triggerCellA1, resultSheetName,
-                           headerRow, baseRow, maxOffset,
-                           startCol, triggerCol, keyOffset,
-                           blockRanges, ignoredHeadersRange) {
-    return "OK";
-}
-
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const cell = ss.getRange("ConfigTech!A1");
+    const cell = ss.getRange("Config!A1");
     const f    = cell.getFormula();
     if (!f.includes("CFG_AddTechDevice(")) {
-        throw new Error("В ConfigTech!A1 нет CFG_AddTechDevice");
+        throw new Error("В Config!A1 нет CFG_AddTechDevice");
     }
     // вытаскиваем аргументы
     const args = splitArgsTopLevel(
