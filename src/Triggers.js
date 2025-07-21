@@ -10,7 +10,7 @@ function initTriggers() {
 
     /* TechDevice */
 
-    createTESTAddTechDeviceTrigger(spreadsheet, summary);
+    //createTESTAddTechDeviceTrigger(spreadsheet, summary);
 
     createAddTechDeviceTrigger(spreadsheet, summary);
 
@@ -36,16 +36,16 @@ function initTriggers() {
 /* TechDevice */
 
 /*for test*/
-function createTESTAddTechDeviceTrigger(spreadsheet, summary) {
-    const triggerName = "onEdit_TESTAddTechDeviceBtn";
-    ScriptApp.newTrigger(triggerName)
-        .forSpreadsheet(spreadsheet)
-        .onEdit()
-        .create();
-    const msg = "✅ Created trigger: " + triggerName;
-    Logger.log(msg);
-    summary.push(msg);
-}
+// function createTESTAddTechDeviceTrigger(spreadsheet, summary) {
+//     const triggerName = "onEdit_TESTAddTechDeviceBtn";
+//     ScriptApp.newTrigger(triggerName)
+//         .forSpreadsheet(spreadsheet)
+//         .onEdit()
+//         .create();
+//     const msg = "✅ Created trigger: " + triggerName;
+//     Logger.log(msg);
+//     summary.push(msg);
+// }
 
 function createAddTechDeviceTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_AddTechDeviceBtn";
