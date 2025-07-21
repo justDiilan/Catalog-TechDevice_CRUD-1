@@ -12,6 +12,19 @@ function _parseTrigger(arg) {
     };
 }
 
+/**
+ * Утилиты (импортируйте из ConfigUtil.js или объявите здесь):
+ *   // возвращает массив [startRow, endRow]
+ *   function parseRowRange(txt) { … }
+ *   // возвращает массив блоков, каждый — {startCol, endCol}
+ *   function parseBlockRanges(txt) { … }
+ */
+
+/**
+ * Разбивает строку аргументов на части по «;», но игнорирует «;» внутри кавычек.
+ * @param {string} raw — строка вида "arg1;arg2;\"foo;bar\";arg4"
+ * @return {string[]}
+ */
 function splitArgsOutsideQuotes(raw) {
     const args = [];
     let cur = '';
@@ -30,43 +43,62 @@ function splitArgsOutsideQuotes(raw) {
             cur += ch;
         }
     }
-    if (cur) args.push(cur.trim());
+    if (cur.trim() !== '') args.push(cur.trim());
     return args;
 }
 
 function getAddTechDeviceConfig() {
-    const ss   = SpreadsheetApp.getActive();
-    const f    = ss.getRange('Config!A1').getFormula();
-    const rawArgs = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
-    const args   = splitArgsOutsideQuotes(rawArgs);
-    if (args.length !== 10) throw new Error(`Ожидал 10 аргументів, отримав ${args.length}`);
+    const ss  = SpreadsheetApp.getActive();
+    const f   = ss.getRange('Config!A1').getFormula();
+    const raw = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
+    const args = splitArgsOutsideQuotes(raw);
 
-    // Парсим
-    const trg          = args[0].split('!');
-    const triggerSheet = trg[0].replace(/['"]+/g,'');
-    const triggerCell  = trg[1].replace(/['"]+/g,'');
-    const resultSheet  = args[1].replace(/"/g,'');
-    const headerRow    = Number(args[2]);
-    const baseRow      = Number(args[3]);
-    const maxOffset    = Number(args[4]);
-    const startCol     = Number(args[5]);
-    const triggerCol   = Number(args[6]);
-    const keyOffset    = Number(args[7]);
-    const blocks       = args[8].replace(/"/g,'');
-    const ignored      = JSON.parse(args[9].replace(/""/g,'"'));
+    if (args.length !== 10) {
+        throw new Error(`Ожидал 10 аргументів, отримав ${args.length}`);
+    }
+
+    // 0. Где стоит чек‑бокс
+    const trg = _parseTrigger(args[0]);
+
+    // 1. Лист, куда добавляем
+    const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
+
+    // 2–8. Цифровые параметры
+    const headerRow  = Number(args[2]);
+    const baseRow    = Number(args[3]);
+    const maxOffset  = Number(args[4]);
+    const startCol   = Number(args[5]);
+    const triggerCol = Number(args[6]);
+    const keyOffset  = Number(args[7]);
+
+    // 9. Диапазоны блоков вида "[E:G;J:L;P:R]"
+    const blockRangesRaw = args[8].replace(/^['"]+|['"]+$/g, '');
+    const blockRanges    = parseBlockRanges(blockRangesRaw);
+
+    // 10. Игнор‑заголовки: либо JSON‑массив, либо Named Range
+    const rawIgnored = args[9].replace(/^['"]+|['"]+$/g, '').trim();
+    let ignoredHeaders;
+    if (rawIgnored.startsWith('[')) {
+        // если пользователь напрямую прописал ["A","B","C"]
+        ignoredHeaders = JSON.parse(rawIgnored);
+    } else {
+        // иначе — это имя Named Range
+        const nr = ss.getRangeByName(rawIgnored);
+        ignoredHeaders = nr.getValues().flat().filter(v => v != null && v !== '');
+    }
 
     return {
-        triggerSheetName: triggerSheet,
-        triggerCellA1:    triggerCell,
-        resultSheetName:  resultSheet,
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1,
+        resultSheetName,
         headerRow,
         baseRow,
         maxOffset,
         startCol,
         triggerCol,
         keyOffset,
-        blockRanges:      blocks,
-        ignoredHeaders:   ignored
+        blockRanges,
+        ignoredHeaders
     };
 }
 
