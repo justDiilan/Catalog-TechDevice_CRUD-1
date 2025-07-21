@@ -12,11 +12,33 @@ function _parseTrigger(arg) {
     };
 }
 
+function splitArgsOutsideQuotes(raw) {
+    const args = [];
+    let cur = '';
+    let inSingle = false, inDouble = false;
+    for (let ch of raw) {
+        if (ch === '"' && !inSingle) {
+            inDouble = !inDouble;
+            cur += ch;
+        } else if (ch === "'" && !inDouble) {
+            inSingle = !inSingle;
+            cur += ch;
+        } else if (ch === ';' && !inSingle && !inDouble) {
+            args.push(cur.trim());
+            cur = '';
+        } else {
+            cur += ch;
+        }
+    }
+    if (cur) args.push(cur.trim());
+    return args;
+}
+
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
     const f    = ss.getRange('Config!A1').getFormula();
-    const args = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
-        .split(';').map(s=>s.trim());
+    const rawArgs = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
+    const args   = splitArgsOutsideQuotes(rawArgs);
     if (args.length !== 10) throw new Error(`Ожидал 10 аргументів, отримав ${args.length}`);
 
     // Парсим
