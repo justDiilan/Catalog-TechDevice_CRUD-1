@@ -13,46 +13,70 @@ function _parseTrigger(arg) {
 }
 
 /**
- * CFG_AddTechDevice(trigger; resultSheet; baseRow; maxOffset; startCol;
- *                   triggerCol; keyOffset; blockRanges; ignoredRangeName)
+ * @customfunction
+ * =CFG_AddTechDevice(
+ *   'CRUD Д пристроїв'!D274,     // чек‑бокс
+ *   "Д пристроїв",               // имя листа-результата
+ *   <headerRow>,                 // (5)
+ *   <baseRow>,                   // (274)
+ *   <maxOffset>,                 // (5)
+ *   <startCol>,                  // (1)
+ *   <triggerCol>,                // (4)
+ *   <keyOffset>,                 // (5)
+ *   "<blockRanges>",             // e.g. "[E:G;J:L;P:R]"
+ *   IgnoredTechHeaders           // именованный диапазон массива
+ * )
  */
+function CFG_AddTechDevice(triggerCellA1, resultSheetName,
+                           headerRow, baseRow, maxOffset,
+                           startCol, triggerCol, keyOffset,
+                           blockRanges, ignoredHeadersRange) {
+    return "OK";
+}
+
 function getAddTechDeviceConfig() {
     const ss   = SpreadsheetApp.getActive();
-    const fmla = ss.getRange('Config!A1').getFormula();
-    if (!fmla.includes('CFG_AddTechDevice(')) {
-        throw new Error('В Config!A1 нет CFG_AddTechDevice');
+    const cell = ss.getRange("ConfigTech!A1");
+    const f    = cell.getFormula();
+    if (!f.includes("CFG_AddTechDevice(")) {
+        throw new Error("В ConfigTech!A1 нет CFG_AddTechDevice");
     }
-    const args = fmla
-        .slice(fmla.indexOf('(')+1, fmla.lastIndexOf(')'))
-        .split(';').map(s => s.trim());
-    if (args.length < 10) {
+    // вытаскиваем аргументы
+    const args = splitArgsTopLevel(
+        f.slice(f.indexOf("(") + 1, f.lastIndexOf(")"))
+    ).map(s => s.trim());
+    if (args.length !== 10) {
         throw new Error(`Ожидал 10 аргументов, получил ${args.length}`);
     }
 
-    const trg    = _parseTrigger(args[0]);          // { sheetName, cellA1 }
-    const res    = args[1].replace(/^"+|"+$/g,'');  // "Д пристроїв"
-    const headerRow = Number(args[2]);
-    const baseRow   = Number(args[3]);
-    const maxOffset = Number(args[4]);
-    const startCol  = Number(args[5]);
-    const triggerCol= Number(args[6]);
-    const keyOffset = Number(args[7]);
-    const blocks    = parseBlockRanges(args[8].replace(/^"+|"+$/g,''));
-    const ignored   = ss.getRangeByName(args[9]).getValues().flat();
+    // 1) chek‑cell
+    const trg = _parseTrigger(args[0]);
+    // 2) имя листа‑результата
+    const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, "");
+    // 3–8) числа
+    const headerRow  = Number(args[2]);
+    const baseRow    = Number(args[3]);
+    const maxOffset  = Number(args[4]);
+    const startCol   = Number(args[5]);
+    const triggerCol = Number(args[6]);
+    const keyOffset  = Number(args[7]);
+    // 9) блоки строк — оставляем строкой
+    const blockRanges = args[8].replace(/^['"]+|['"]+$/g, "");
+    // 10) ignoredHeaders из именованного диапазона
+    const ignoredHeaders = ss.getRangeByName(args[9]).getValues().flat();
 
     return {
-        calcSheetName:    trg.sheetName,   // <-- добавляем это
         triggerSheetName: trg.sheetName,
         triggerCellA1:    trg.cellA1,
-        resultSheetName:  res,
+        resultSheetName,
         headerRow,
         baseRow,
         maxOffset,
         startCol,
         triggerCol,
         keyOffset,
-        readBlocks:       blocks,
-        ignoredHeaders:   ignored
+        blockRanges,
+        ignoredHeaders
     };
 }
 
