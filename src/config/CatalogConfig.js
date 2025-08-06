@@ -4,8 +4,8 @@
 function _parseTrigger(arg) {
     const [sh, cell] = arg.split('!');
     return {
-        sheetName: sh.replace(/^['"]+|['"]+$/g,'').trim(),
-        cellA1:    cell.replace(/^['"]+|['"]+$/g,'').trim()
+        sheetName: sh.replace(/^['"]+|['"]+$/g, '').trim(),
+        cellA1:    cell.replace(/^['"]+|['"]+$/g, '').trim()
     };
 }
 
@@ -28,6 +28,44 @@ function splitArgsTopLevel(str) {
     }
     if (cur) args.push(cur.trim());
     return args;
+}
+
+/**
+ * "[F:N;CM:DI;DM:GF;GH:GW]" → [[6,14],[91,113],[129,157],[195,215]]
+ */
+function parseBlockRanges_(txt) {
+    return txt
+        .replace(/[\[\]]/g, '')
+        .split(';')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(pair => {
+            const [l, r] = pair.split(':').map(t => t.trim());
+            return [colLetterToNumber_(l), colLetterToNumber_(r)];
+        });
+}
+
+/**
+ * "[DH]" → [112]
+ */
+function parseIgnoreCols_(txt) {
+    return txt
+        .replace(/[\[\]]/g, '')
+        .split(/[,]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(colLetterToNumber_);
+}
+
+// Функции для поддержки colLetterToNumber_
+const A_CODE = 'A'.charCodeAt(0);
+function colLetterToNumber_(letters) {
+    let n = 0;
+    letters = letters.toUpperCase().trim();
+    for (let i = 0; i < letters.length; i++) {
+        n = n * 26 + (letters.charCodeAt(i) - A_CODE + 1);
+    }
+    return n;
 }
 
 // Парсеры для каждой операции:
@@ -135,59 +173,51 @@ function getEditCatalogConfig() {
     };
 }
 
-// function getInputIdCatalogConfig() {
-//     const ss = SpreadsheetApp.getActive();
-//     const f  = ss.getRange('ConfigCat!A3').getFormula();
-//     if (!f.includes('CFG_InputIdCatalog(')) {
-//         throw new Error('В ConfigCat!A3 нет CFG_InputIdCatalog');
-//     }
-//
-//     const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
-//     const args = splitArgsTopLevel(body).map(s => s.trim());
-//     if (args.length < 8) {
-//         throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
-//     }
-//
-//     // 1) triggerRangeA1
-//     const triggerRangeA1 = args[0].replace(/^['"]+|['"]+$/g, '');
-//     const [sheetRaw, cellA1] = args[0].split('!');
-//     const sourceSheetName = sheetRaw.replace(/^['"]+|['"]+$/g, '');
-//
-//     // 2) resultSheetName
-//     const resultSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
-//
-//     // 3) targetRowsRange
-//     const targetRowsRange = args[2].replace(/^['"]+|['"]+$/g, '');
-//
-//     // 4–6) числовые
-//     const triggerCol   = Number(args[3]);
-//     const headerRow    = Number(args[4]);
-//     const sourceKeyCol = Number(args[5]);
-//
-//     // 7) outputCellA1
-//     const outputCellA1 = args[6].replace(/^['"]+|['"]+$/g, '');
-//
-//     // 8) ignoredHeadersJson → массив
-//     let rawIgnored = args[7];
-//     if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
-//         (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
-//         rawIgnored = rawIgnored.slice(1, -1);
-//     }
-//     rawIgnored = rawIgnored.replace(/""/g, '"');
-//     const ignoredHeaders = JSON.parse(rawIgnored);
-//
-//     return {
-//         sourceSheetName,   // 'CRUD КАТАЛОГ'
-//         triggerRangeA1,    // 'D1000'
-//         resultSheetName,   // 'КАТАЛОГ'
-//         targetRowsRange,   // '1000:1004'
-//         triggerCol,        // 4
-//         headerRow,         // 5
-//         sourceKeyCol,      // 3
-//         outputCellA1,      // 'H3'
-//         ignoredHeaders     // [...]
-//     };
-// }
+/**
+ * Читает формулу =CFG_InputIdCatalog(...) из ConfigCat!A3 и возвращает полноценный конфиг для onEdit_inputIdCatalog.
+ */
+function getInputIdCatalogConfig() {
+    const ss  = SpreadsheetApp.getActive();
+    const f   = ss.getRange('ConfigCat!A3').getFormula();
+    if (!f.includes('CFG_InputIdCatalog(')) {
+        throw new Error('В ConfigCat!A3 нет CFG_InputIdCatalog');
+    }
+    // вырезаем аргументы между скобками и разбиваем
+    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
+    const args = splitArgsTopLevel(body).map(s => s.trim());
+    if (args.length < 8) {
+        throw new Error(`Ожидал 8 аргументов в A3, получил ${args.length}`);
+    }
+
+    // 1) триггер: 'CRUD КАТАЛОГ'!D1005 или "CRM!J10"
+    const trg = _parseTrigger(args[0]);
+    // 2) лист-источник данных
+    const srcSheetName = args[1].replace(/^['"]+|['"]+$/g, '');
+    // 3) диапазон строк триггера "1000:1004" → [1000,1001,1002,1003,1004]
+    const [startRow, endRow] = args[2].replace(/^['"]+|['"]+$/g, '').split(':').map(Number);
+    const targetRows = [];
+    for (let r = startRow; r <= endRow; r++) targetRows.push(r);
+    // 4–6) числовые параметры
+    const triggerCol   = Number(args[3]);
+    const headerRow    = Number(args[4]);
+    const sourceKeyCol = Number(args[5]);
+    // 7) блоки колонок для копирования
+    const blocks       = parseBlockRanges_(args[6].replace(/^['"]+|['"]+$/g, ''));
+    // 8) игнорируемые колонки
+    const ignoreCols   = parseIgnoreCols_(args[7].replace(/^['"]+|['"]+$/g, ''));
+
+    return {
+        triggerSheetName: trg.sheetName,
+        triggerRangeA1:   trg.cellA1,
+        srcSheetName,
+        targetRows,
+        triggerCol,
+        headerRow,
+        sourceKeyCol,
+        blocks,
+        ignoreCols
+    };
+}
 
 function getDeleteCatalogConfig() {
     const ss  = SpreadsheetApp.getActive();
