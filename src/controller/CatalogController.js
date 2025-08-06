@@ -1,254 +1,131 @@
-/**
- * @param {string} raw "'Sheet'!A1"
- * @returns {{sheetName:string, cellA1:string}}
- */
-function _parseTriggerCell(raw) {
-    const [s, c] = raw.split('!');
-    return {
-        sheetName: s.replace(/^['"]+|['"]+$/g, '').trim(),
-        cellA1: c.replace(/^['"]+|['"]+$/g, '').trim()
-    };
-}
-
-/**
- * Проверяет, лежит ли e.range в triggerRangeA1,
- * где triggerRangeA1 может быть "D3:H3" или просто "D1000".
- */
-function _isInRange1D(range, rangeA1) {
-    const sheet = range.getSheet();
-    const parts = rangeA1.split(':');
-    // если одиночная ячейка — делаем её же и start и end
-    const startA1 = parts[0].trim();
-    const endA1 = (parts.length === 2 ? parts[1].trim() : startA1);
-
-    const start = sheet.getRange(startA1);
-    const end = sheet.getRange(endA1);
-    const r = range.getRow();
-    const c = range.getColumn();
-
-    return (
-        r === start.getRow() &&
-        c >= start.getColumn() &&
-        c <= end.getColumn()
-    );
-}
-
-/**
- * Универсальный парсер:
- * - если передан baseRow, -- выдаёт абсолютные строки
- * - если нет, — относительные (1…maxOffset)
- *
- * @param {string}  txt
- * @param {number}  a
- * @param {number?} b
- * @returns {number[]}
- */
-function parseRowRangeInput(txt, a, b) {
-    const toks = txt.split(/[,;\s]+/).filter(Boolean);
-    const maxOffset = (b == null ? a : b);
-    const rels = toks.flatMap(tok => {
-        if (tok.includes(':')) {
-            const [x, y] = tok.split(':').map(Number);
-            if (!Number.isInteger(x) || !Number.isInteger(y)) return [];
-            return Array.from({length: y - x + 1}, (_, i) => x + i);
-        }
-        const n = Number(tok);
-        return Number.isInteger(n) ? [n] : [];
-    }).filter(n => n >= 1 && n <= maxOffset);
-
-    // если есть второй аргумент b — возвращаем абсолютные
-    if (b != null) {
-        return rels.map(rel => a + rel - 1);
-    }
-    // иначе — относительные
-    return rels;
-}
-
-// ===== ADD ROW =====
 function onEdit_addRowCatalog(e) {
-    const ui = SpreadsheetApp.getUi();
-    const cfg = getAddRowCatalogConfig();
-    Logger.log('ADD ▶ cfg=%s', JSON.stringify(cfg));
+    const { sheetName, triggerCellA1 } = getAddRowCatalogCfg_();  // читаємо конфіґ
 
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
-    if (sh.getName() !== cfg.triggerSheetName ||
-        !_isInRange1D(e.range, cfg.triggerRangeA1) ||
-        !e.range.isChecked()) {
-        return;
-    }
+    const rng = e.range;
+    const sh  = rng.getSheet();
 
-    if (ui.alert(
-        'Додавання',
-        'Додати рядки до «' + cfg.resultSheetName + '»?',
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
-        return;
-    }
+    if (sh.getName() === sheetName &&
+        rng.getA1Notation() === triggerCellA1 &&
+        rng.isChecked()) {
 
-    const promptRes = ui.prompt(
-        'Які рядки додати?',
-        `Введіть номери в межах 1–${cfg.maxOffset}`,
-        ui.ButtonSet.OK_CANCEL
-    );
-    if (promptRes.getSelectedButton() !== ui.Button.OK) {
-        e.range.uncheck();
-        return;
-    }
-
-    // Парсим абсолютные номера
-    const rowsAbs = parseRowRangeInputAbsolute(
-        promptRes.getResponseText(),
-        cfg.baseRow,
-        cfg.maxOffset
-    );
-    Logger.log('ADD ▶ rowsAbs=%s', JSON.stringify(rowsAbs));
-    if (!rowsAbs.length) {
-        ui.alert('❌ Неправильний вибір рядків.');
-        e.range.uncheck();
-        return;
-    }
-
-    try {
-        const { added, skipped } = AddCatalogService.addRows(rowsAbs, cfg);
-        ui.alert(
-            `✅ Додано: ${added.length}.\n⚠️ Пропущено: ${skipped.length}.`,
-            ui.ButtonSet.OK
+        const ui  = SpreadsheetApp.getUi();
+        const res = ui.alert(
+            'Додавання рядків',
+            "Ви хочете додати рядки до 'КАТАЛОГ'?",
+            ui.ButtonSet.YES_NO
         );
-    } catch (error) {
-        Logger.log('❌ Error in AddCatalogService: ' + error.stack);
-        ui.alert(
-            '❌ Помилка при додаванні: ' + error.message,
-            ui.ButtonSet.OK
-        );
-    } finally {
-        e.range.uncheck();
+
+        if (res === ui.Button.YES) addMultipleRowsByPrompt_cat();
+        rng.uncheck();
     }
 }
 
-// ===== EDIT ROWS =====
+
+
 function onEdit_checkBoxCatalog(e) {
-    const ui  = SpreadsheetApp.getUi();
-    const cfg = getEditCatalogConfig();
-    const sh  = e.range.getSheet();
-    const a1  = e.range.getA1Notation();
+    const { sheetName, chkCellA1 } = getEditCatalogCfg_();  // читаємо конфіґ
 
-    if (
-        sh.getName() !== cfg.triggerSheetName ||
-        a1           !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
+    const rng = e.range;
+    const sh  = rng.getSheet();
 
-    // Подтверждение
-    if (ui.alert(
-        'Редагування каталогу',
-        `Перенести зміни до «${cfg.resultSheetName}»?`,
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
-        return;
-    }
+    if (sh.getName() !== sheetName) return;
 
-    // Prompt: какие относительные строки (1…maxOffset)
-    const prompt = ui.prompt(
-        'Які рядки редагувати?',
-        `Введіть від 1 до ${cfg.maxOffset}`,
-        ui.ButtonSet.OK_CANCEL
-    );
-    if (prompt.getSelectedButton() !== ui.Button.OK) {
-        e.range.uncheck();
-        return;
-    }
+    if (rng.getA1Notation() === chkCellA1 && rng.isChecked()) {
+        const ui  = SpreadsheetApp.getUi();
+        const res = ui.alert(
+            'Редагування',
+            'Ви хочете перенести зміни до «КАТАЛОГ»?',
+            ui.ButtonSet.YES_NO
+        );
 
-    // Парсим относительные номера
-    const rels = parseRowRangeInput(
-        prompt.getResponseText(),
-        cfg.maxOffset
-    );
-    Logger.log('PARSED rels = %s', JSON.stringify(rels));
-    if (!rels.length) {
-        ui.alert('❌ Неправильний вибір рядків.');
-        e.range.uncheck();
-        return;
-    }
-
-    try {
-        UpdateCatalogService.updateRows(rels, cfg);
-    } finally {
-        e.range.uncheck();
+        if (res === ui.Button.YES) editFromCrudToResult_cat();
+        rng.uncheck();
     }
 }
 
-// ===== INPUT ID =====
-// function onEdit_inputIdCatalog(e) {
-//     const cfg = getInputIdCatalogConfig();
-//     const sh  = e.range.getSheet();
-//     const r   = e.range.getRow();
-//     const c   = e.range.getColumn();
-//     const ui  = SpreadsheetApp.getUi();
-//
-//     // 1) только нужный лист и ячейка в диапазоне triggerRangeA1
-//     if (sh.getName() !== cfg.sourceSheetName) return;
-//     if (! _isInRange1D(e.range, cfg.triggerRangeA1)) return;
-//
-//     // 2) только когда ставят галочку
-//     if (!e.range.isChecked()) return;
-//
-//     try {
-//         // 3) Берём ключ из соседнего столбца (triggerCol−1)
-//         const key = sh.getRange(r, cfg.triggerCol - 1)
-//             .getValue().toString().trim();
-//         if (!key) {
-//             ui.alert('⚠️ У цій рядку немає ключа.');
-//             return;
-//         }
-//
-//         // 4) Ищем ключ в листе-результате
-//         const ss   = SpreadsheetApp.getActive();
-//         const dest = ss.getSheetByName(cfg.resultSheetName);
-//         const allKeys = dest
-//             .getRange(cfg.headerRow + 1, cfg.sourceKeyCol,
-//                 dest.getLastRow() - cfg.headerRow, 1)
-//             .getValues().flat()
-//             .map(v => v.toString().trim());
-//         const idx = allKeys.indexOf(key);
-//         if (idx < 0) {
-//             ui.alert(`⚠️ Ключ "${key}" не знайдено.`);
-//             return;
-//         }
-//
-//         // 5) Записываем в outputCellA1
-//         ss.getRange(cfg.resultSheetName + '!' + cfg.outputCellA1)
-//             .setValue(key);
-//
-//         CatalogLog(OperationType.INPUT, StatusType.SUCCESS, `Input ID "${key}"`);
-//     } catch (err) {
-//         ui.alert(`❌ Помилка підстановки ID: ${err.message}`);
-//         CatalogLog(OperationType.INPUT, StatusType.ERROR, err.message);
-//     } finally {
-//         e.range.uncheck();
-//     }
-// }
 
-// ===== DELETE ROW =====
-function onEdit_deleteCatalogRow(e) {
-    const cfg = getDeleteCatalogConfig();
-    const sh  = e.range.getSheet();
-    const a1  = e.range.getA1Notation();
-    const ui  = SpreadsheetApp.getUi();
 
-    if (
-        sh.getName()      !== cfg.triggerSheetName ||
-        a1                !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
+function onEdit_inputIdCatalog(e) {
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(0)) return;
 
-    if (ui.alert('Видалення', 'Видалити запис з каталогу?', ui.ButtonSet.YES_NO)
-        !== ui.Button.YES) {
-        e.range.uncheck();
-        return;
+    try {
+        /* ---- читаємо конфіг ---- */
+        const cfg = getInputIdCatalogCfg_();
+
+        const rng = e.range;
+        const sh  = rng.getSheet();
+        if (sh.getName() !== cfg.sheetName) return;
+
+        const row = rng.getRow(), col = rng.getColumn();
+        if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) return;
+
+        const id = (e.value || '').toString().trim();
+        if (!id) return;
+
+        const ss       = SpreadsheetApp.getActiveSpreadsheet();
+        const src      = ss.getSheetByName(cfg.srcSheetName);
+        const srcHdr   = src.getRange(5, 1, 1, src.getLastColumn()).getValues()[0];
+        const idCol    = srcHdr.indexOf('Артикул');
+        if (idCol === -1) {
+            SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено «Артикул».`);
+            return;
+        }
+
+        const ids   = src.getRange(1, idCol + 1, src.getLastRow()).getValues();
+        let srcRow  = ids.findIndex(r => (r[0] || '').toString().trim() === id);
+        if (srcRow === -1) {
+            safeClearRowCat(sh, row, 6, 5);
+            return;
+        }
+        srcRow += 1;
+
+        const tgtHdr  = sh.getRange(5, 6, 1, sh.getLastColumn() - 5).getValues()[0];
+        const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
+
+        const hdrCounter = {};
+        const out = tgtHdr.map((h, i) => {
+            const realCol = 6 + i;                               // фактичний № колонки
+            const inBlock = cfg.blocks.some(([s, e]) => realCol >= s && realCol <= e);
+            const ignored = cfg.ignoreCols.includes(realCol);
+
+            if (!inBlock || ignored || !h) return '';
+
+            hdrCounter[h] = (hdrCounter[h] || 0) + 1;
+            let found = 0;
+            for (let j = 0; j < srcHdr.length; j++) {
+                if (srcHdr[j] === h) {
+                    found++;
+                    if (found === hdrCounter[h]) return srcVals[j];
+                }
+            }
+            return '';
+        });
+
+        sh.getRange(row, 6, 1, out.length).setValues([out]);
+
+    } finally {
+        lock.releaseLock();
     }
+}
 
-    DeleteCatalogService.deleteRow(cfg);
+
+function onEdit_deleteCatalogRow(e) {
+    const { sheetName, chkCellA1 } = getDeleteCatalogCfg_();  // читаємо конфіг
+
+    const sheet = e.range.getSheet();
+    if (sheet.getName() !== sheetName) return;
+
+    if (e.range.getA1Notation() === chkCellA1 && e.range.isChecked()) {
+        const ui = SpreadsheetApp.getUi();
+        const res = ui.alert(
+            'Видалення',
+            "Ви справді хочете видалити пристрій із 'КАТАЛОГ'?",
+            ui.ButtonSet.YES_NO
+        );
+
+        if (res === ui.Button.YES) deleteFromCrud_cat();
+
+        e.range.uncheck();
+    }
 }

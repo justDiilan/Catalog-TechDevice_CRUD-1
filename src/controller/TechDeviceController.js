@@ -1,183 +1,310 @@
 /**
- * Контроллер «Пристроїв» — все действует на основе конфигов из TechDeviceConfig.js
+ * ADD
  */
-
-// ===== ADD =====
 function onEdit_AddTechDeviceBtn(e) {
-    const cfg = getAddTechDeviceConfig();
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
+    const range = e.range;
+    const sheet = range.getSheet();
 
-    if (
-        sh.getName() !== cfg.triggerSheetName ||
-        a1 !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
+    const TRIGGER_CELL = "D274";
+
+    const config = {
+        baseRow: 274,
+        headerRow: 5,
+        startCol: 1,
+        maxOffset: 5,
+        editCol: 11,            // колонка K — ключ у CRUD
+        sourceKeyCol: 5,        // колонка E — ключ у 'Д пристроїв'
+        calcSheetName: "CRUD Д пристроїв",
+        resultSheetName: "Д пристроїв",
+        ignoredHeaders: [
+            "Результати\nта перевірка",
+            "Функція технічна Чернетка",
+            "Хар-ки\nпристроїв",
+            "Хар-ки\nСенсорів",
+            "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+            "Всі сенсори Тести+валідація",
+            "ТЕХ Результат Всі сенсори"
+        ]
+    };
+
+    if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== TRIGGER_CELL || !range.isChecked()) {
+        Logger.log("Event ignored — not correct trigger cell or sheet.");
+        return;
+    }
 
     const ui = SpreadsheetApp.getUi();
-    if (ui.alert(
-        'Додавання пристроїв',
-        `Додати рядки до '${cfg.resultSheetName}'?`,
+    Logger.log("🟩 Trigger cell clicked: %s", TRIGGER_CELL);
+
+    const confirm = ui.alert(
+        "Додавання пристроїв",
+        "Ви хочете додати пристрої до аркуша 'Д пристроїв'?",
         ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
+    );
+    if (confirm !== ui.Button.YES) {
+        Logger.log("User canceled operation.");
+        range.uncheck();
         return;
     }
 
     const prompt = ui.prompt(
-        'Які рядки додати?',
-        `Введіть в діапазон ${cfg.baseRow}:${cfg.baseRow + cfg.maxOffset - 1}`,
+        "Які рядки додати?",
+        "Введіть номери рядків (наприклад: 1,3:4 і 5)",
         ui.ButtonSet.OK_CANCEL
     );
     if (prompt.getSelectedButton() !== ui.Button.OK) {
-        e.range.uncheck();
+        Logger.log("User canceled row input prompt.");
+        range.uncheck();
         return;
     }
 
-    const rows = InputParser.parseRowRangeInput(prompt.getResponseText(), cfg.baseRow, cfg.maxOffset);
-    if (!rows.length) {
-        ui.alert('❌ Неправильний вибір рядків.');
-        e.range.uncheck();
+    const input = prompt.getResponseText();
+    const selectedRows = parseRowRangeInput(input, config.baseRow, config.maxOffset);
+    if (!selectedRows.length) {
+        Logger.log("❌ Invalid row selection.");
+        ui.alert("Усі введені номери поза дозволеним діапазоном (1–5).");
+        range.uncheck();
         return;
     }
-    Logger.log(`📥 Обрані рядки для додавання: ${rows.join(", ")}`);
 
-    try {
-        const result = AddTechDeviceService.addTechDevices(rows, cfg);
-        const added = result.added || [];
-        const skipped = result.skipped || [];
-        const logs = result.logs || [];
+    Logger.log("Selected rows for addition: %s", selectedRows.join(", "));
 
-        const summary = `✅ Додано: ${added.length}, Пропущено: ${skipped.length}`;
-        const logText = logs.length ? logs.join('\n') : '(без логів)';
+    const { added, skipped } = AddTechDeviceService.addTechDevices(selectedRows, config);
 
-        Logger.log("📋 Повний лог:\n" + logText);
-        ui.alert(summary, logText.slice(0, 1000), ui.ButtonSet.OK);
-    } catch (err) {
-        ui.alert(`❌ Помилка: ${err.message}`);
-        Logger.log("❌ Помилка в додаванні: " + err.stack);
-    } finally {
-        e.range.uncheck();
-    }
+    const summary = [
+        `✅ Added: ${added.length}`,
+        added.length ? added.map(v => `  • ${v}`).join("\n") : "",
+        `\n❌ Skipped (already exist): ${skipped.length}`,
+        skipped.length ? skipped.map(v => `  • ${v}`).join("\n") : ""
+    ].join("\n");
+
+    ui.alert("📊 Device Add Summary", summary, ui.ButtonSet.OK);
+
+    range.uncheck();
+    Logger.log("✅ AddTechDevice completed. Checkbox unchecked.");
 }
 
-
-// ===== FETCH BY KEY =====
+/**
+ * UPDATE
+ */
 function onEdit_UpdateKeyZoneTechDevice(e) {
-    const cfg = getUpdateKeyTechDeviceConfig();
-    const sh = e.range.getSheet();
-    const r = e.range.getRow();
-    const c = e.range.getColumn();
+    const range = e.range;
+    const sheet = range.getSheet();
 
+    const config = {
+        keyRows: [279, 280, 281, 282, 283],
+        editCol: 10,            // колонка J на листі CRUD Д пристроїв — де вводиться ключ
+        sourceKeyCol: 5,        // колонка A на листі "Д пристроїв" — де шукати ключ
+        headerRow: 5,
+        startCol: 9,
+        calcSheetName: "CRUD Д пристроїв",
+        sourceSheetName: "Д пристроїв"
+    };
+
+    const ignoredHeaders = [
+        "Пристрій технічний",
+        "Результати\nта перевірка",
+        "Функція технічна Чернетка",
+        "Хар-ки\nпристроїв",
+        "Хар-ки\nСенсорів",
+        "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+        "Всі сенсори Тести+валідація",
+        "ТЕХ Результат Всі сенсори",
+        "Дискретний",
+        "Що вимірюємо",
+        "Формула речовинин яку вимірюємо",
+        "спрощена назва",
+        "Міжнаролдне позначення одиниці виміру",
+        "Міжнародна назва одиинці виміру українськаою"
+    ];
+
+    const editedRow = range.getRow();
+    const editedCol = range.getColumn();
+
+    Logger.log(`[onEdit_UpdateKeyZoneTechDevice] Triggered on edit. Sheet: ${sheet.getName()}, Cell: R${editedRow}C${editedCol}`);
+
+    // Перевірка, чи працюємо на потрібному листі та потрібному діапазоні
     if (
-        sh.getName() !== cfg.triggerSheetName ||
-        !cfg.keyRows.includes(r) ||
-        c !== cfg.triggerCol
-    ) return;
+        sheet.getName() !== config.calcSheetName ||
+        !config.keyRows.includes(editedRow) ||
+        editedCol !== config.editCol
+    ) {
+        Logger.log("Edit not in target range or wrong sheet — exiting.");
+        return;
+    }
 
-    const val = (e.value || '').toString().trim();
-    if (!val) return;
+    const inputValue = (e.value || "").toString().trim();
+    Logger.log(`Edited value: "${inputValue}"`);
+
+    if (!inputValue) {
+        Logger.log("Empty input — clearing skipped.");
+        return;
+    }
+
+    Logger.log("Calling UpdateTechDeviceService.updateCrudRowByKey with parameters:");
+    Logger.log(`inputValue: "${inputValue}"`);
+    Logger.log(`targetRow: ${editedRow}`);
+    Logger.log(`ignoredHeaders count: ${ignoredHeaders.length}`);
+    Logger.log(`ignoredHeaders: [\n  ${ignoredHeaders.join(',\n  ')}\n]`);
 
     try {
         UpdateTechDeviceService.fetchTechDeviceDataByKey({
-            inputValue: val,
-            sheet: sh,
-            targetRow: r,
-            config: cfg,
-            ignoredHeaders: cfg.ignoredHeaders
+            inputValue,
+            sheet,
+            targetRow: editedRow,
+            config,
+            ignoredHeaders
         });
-    } catch (err) {
-        Logger.log('Fetch error: ' + err.message);
+        Logger.log("UpdateTechDeviceService completed successfully.");
+    } catch (error) {
+        Logger.log("Error while executing UpdateTechDeviceService: " + error.message);
     }
 }
 
-// ===== UPDATE BTN =====
 function onEdit_UpdateTechDeviceBtn(e) {
-    const cfg = getEditTechDeviceConfig();
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
-
-    // 1) Лист должен совпасть
-    // 2) Ячейка-триггер (A1notation)
-    // 3) Чек-бокс
-    if (
-        sh.getName() !== cfg.triggerSheetName ||
-        a1 !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
-
-    const ui = SpreadsheetApp.getUi();
-    if (ui.alert(
-        'Оновлення пристроїв',
-        `Перенести зміни до '${cfg.sourceSheetName}'?`,
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
-        return;
-    }
-
-    // Запрашиваем номера CRUD-строк (1..n или абсолютные, можно доработать)
-    const prompt = ui.prompt(
-        'Які рядки оновити?',
-        `Введіть номери (відносно ${cfg.keyRows.join(', ')})`,
-        ui.ButtonSet.OK_CANCEL
-    );
-    if (prompt.getSelectedButton() !== ui.Button.OK) {
-        e.range.uncheck();
-        return;
-    }
-
-    // Преобразуем ввод в массив абсолютных rowIndex
-    let raw = InputParser.parseRowRangeInput(prompt.getResponseText(), cfg.keyRows[0], cfg.keyRows.length);
-    // Если пользователь ввёл абсолютные номера
-    let rows = raw.every(r => r >= cfg.keyRows[0] && r <= cfg.keyRows[cfg.keyRows.length - 1])
-        ? raw
-        : raw.map(r => cfg.keyRows[0] + r - 1);
-
-    if (!rows.length) {
-        ui.alert('❌ Неправильний вибір рядків.');
-        e.range.uncheck();
-        return;
-    }
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(0)) return;
 
     try {
-        UpdateTechDeviceService.updateTechDevices(rows, cfg);
-        ui.alert(`✅ Оновлено ${rows.length} рядків.`);
-    } catch (err) {
-        ui.alert(`❌ Помилка: ${err.message}`);
+        const range = e.range;
+        const sheet = range.getSheet();
+
+        const config = {
+            keyRows: [279, 280, 281, 282, 283],
+            editCol: 10,  // колонка J на листі CRUD Д пристроїв — де вводиться ключ
+            sourceKeyCol: 5,  // колонка на листі "Д пристроїв" — де шукати ключ
+            headerRow: 5,
+            startCol: 1,
+            calcSheetName: "CRUD Д пристроїв",
+            sourceSheetName: "Д пристроїв"
+        };
+
+        const ignoredHeaders = [
+            "Пристрій технічний",
+            "Результати\nта перевірка",
+            "Функція технічна Чернетка",
+            "Хар-ки\nпристроїв",
+            "Хар-ки\nСенсорів",
+            "Готова назва об'єднаних сенсорів (всі роздільники між ними, знаки, A/d в назві)",
+            "Всі сенсори Тести+валідація",
+            "ТЕХ Результат Всі сенсори",
+            "Дискретний",
+            "Що вимірюємо",
+            "Формула речовинин яку вимірюємо",
+            "спрощена назва",
+            "Міжнаролдне позначення одиниці виміру",
+            "Міжнародна назва одиинці виміру українськаою"
+        ];
+
+        if (sheet.getName() !== config.calcSheetName || range.getA1Notation() !== "D279" || !range.isChecked()) {
+            Logger.log("Edit not in target range or wrong sheet — exiting.");
+            return;
+        }
+
+        const ui = SpreadsheetApp.getUi();
+        const resp = ui.alert(
+            "Редагування пристроїв",
+            "Ви хочете перенести зміни до 'Д пристроїв'?",
+            ui.ButtonSet.YES_NO
+        );
+        if (resp !== ui.Button.YES) {
+            Logger.log("User declined update.");
+            range.uncheck();
+            return;
+        }
+
+        // Prompt: which rows to update
+        const prompt = ui.prompt(
+            "Які рядки оновити?",
+            "Введіть номери рядків (наприклад: 1,3:4 і 5)",
+            ui.ButtonSet.OK_CANCEL
+        );
+        if (prompt.getSelectedButton() !== ui.Button.OK) {
+            Logger.log("User canceled the input prompt.");
+            range.uncheck();
+            return;
+        }
+
+        const selectedRows = parseRowRangeInput(prompt.getResponseText(), config.keyRows[0], 5);
+        if (!selectedRows.length) {
+            Logger.log("Invalid row selection! No valid rows selected.");
+            ui.alert("❌ Невірний вибір рядків!", "Спробуйте ще раз.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`User selected rows to update: ${selectedRows.join(", ")}`);
+
+        // Validate only selected rows
+        const validation = sheet.getRange(`C279:C283`).getValues().flat();
+        const badRows = selectedRows.filter(r => validation[r - config.keyRows[0]] === false);
+
+        if (badRows.length) {
+            Logger.log(`Validation failed for selected rows: ${badRows.join(", ")}`);
+            highlightValidationErrors(sheet, badRows);
+            badRows.forEach(r => highlightHeaderPairErrors(sheet, r));
+            ui.alert("❌ Validation error!", "There are errors in the selected rows. Please fix them and try again.", ui.ButtonSet.OK);
+            range.uncheck();
+            return;
+        }
+
+        Logger.log(`Validation passed. Updating rows: ${selectedRows.join(", ")}`);
+        UpdateTechDeviceService.updateTechDevices(selectedRows, config);
+        Logger.log("Update completed.");
+
+        range.uncheck();
+
+    } catch (error) {
+        Logger.log("Error in onEdit_UpdateTechDeviceBtn: " + error.message);
     } finally {
-        e.range.uncheck();
+        lock.releaseLock();
     }
 }
 
-// ===== DELETE =====
+/************************************************************************************************************/
+/**
+ * @param {string}        resultSheetName  назва аркушу куди вставляємо
+ * @param {Range|any[][]} headerCell       номер рядка де заголовки поточного листа
+ * @param {Range|any[][]} workingBlock     робоча зона update
+ *
+ * @return {string}                        "OK" (статус-маркер)
+ * @customfunction
+ */
+function UpdateKey_CFG(sourceSheetName, targetRowsAsRange, targetColumn) {
+    return "OK";
+}
+
+function getParamsFromUpdateKey_CFG(e) {
+    const rng = e.range;
+    const sheet = rng.getSheet();
+
+    // реагуємо лише на зміну A2 аркуша «Аркуш11»
+    if (sheet.getName() !== 'Аркуш11' || rng.getA1Notation() !== 'A2') return;
+
+    // === читаємо саме формулу з B2 =========================
+    const cellB2 = sheet.getRange('B2');
+    const formulaB2 = cellB2.getFormula();        // якщо формула є → текст, інакше пусто
+    const shownValue = cellB2.getDisplayValue();   // те, що бачить користувач
+
+    const msg = formulaB2
+        ? `Формула в B2:  ${formulaB2}`
+        : `У B2 немає формули, показане значення:  ${shownValue}`;
+
+    // toast + лог
+    sheet.getParent().toast(msg, 'Аркуш11!B2', 7);
+    Logger.log(msg);
+}
+
 function onEdit_deleteTechDevice(e) {
-    const cfg = getDeleteTechDeviceConfig();
-    const sh = e.range.getSheet();
-    const a1 = e.range.getA1Notation();
-    const ui = SpreadsheetApp.getUi();
+    const sheet = e.range.getSheet();
+    const cell = e.range;
 
     if (
-        sh.getName() !== cfg.triggerSheetName ||
-        a1 !== cfg.triggerCellA1 ||
-        !e.range.isChecked()
-    ) return;
-
-    if (ui.alert(
-        'Видалити пристрій?',
-        `Ви дійсно хочете видалити пристрій з '${cfg.resultSheetName}'?`,
-        ui.ButtonSet.YES_NO
-    ) !== ui.Button.YES) {
-        e.range.uncheck();
+        sheet.getName() !== "CRUD Д пристроїв" ||
+        cell.getA1Notation() !== "D284" ||
+        !cell.isChecked()
+    ) {
         return;
     }
 
-    try {
-        DeleteTechDeviceService.deleteDeviceFromResultSheet(cfg);
-        ui.alert('✅ Пристрій видалено.');
-    } catch (err) {
-        ui.alert(`❌ Помилка: ${err.message}`);
-    } finally {
-        e.range.uncheck();
-    }
+    DeleteTechDeviceService.deleteDeviceFromResultSheet();
 }

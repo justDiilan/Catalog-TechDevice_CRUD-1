@@ -10,15 +10,11 @@ function initTriggers() {
 
     /* TechDevice */
 
-    //createTESTAddTechDeviceTrigger(spreadsheet, summary);
-
     createAddTechDeviceTrigger(spreadsheet, summary);
 
     createUpdateKeyZoneTechDeviceTrigger(spreadsheet, summary);
 
     createUpdateTechDeviceTrigger(spreadsheet, summary);
-
-    createDeleteTechDeviceTrigger(spreadsheet, summary);
 
     /* CATALOG */
 
@@ -26,26 +22,17 @@ function initTriggers() {
 
     createcheckBoxCatalog(spreadsheet, summary);
 
-    //createinputIdCatalog(spreadsheet, summary);
+    createinputIdCatalog(spreadsheet, summary);
 
-    createDeleteCatalogRow(spreadsheet, summary);
+
+    createDeleteCatalogTrigger(spreadsheet, summary);
+
+    createDeleteTechDeviceTrigger(spreadsheet, summary);
 
     return summary;
 }
 
 /* TechDevice */
-
-/*for test*/
-// function createTESTAddTechDeviceTrigger(spreadsheet, summary) {
-//     const triggerName = "onEdit_TESTAddTechDeviceBtn";
-//     ScriptApp.newTrigger(triggerName)
-//         .forSpreadsheet(spreadsheet)
-//         .onEdit()
-//         .create();
-//     const msg = "✅ Created trigger: " + triggerName;
-//     Logger.log(msg);
-//     summary.push(msg);
-// }
 
 function createAddTechDeviceTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_AddTechDeviceBtn";
@@ -80,20 +67,19 @@ function createUpdateTechDeviceTrigger(spreadsheet, summary) {
     summary.push(msg);
 }
 
-
-
-function createDeleteTechDeviceTrigger() {
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const triggerName = "onEdit_deleteTechDevice";
-
-    ScriptApp.newTrigger(triggerName)
+function createDeleteTechDeviceTrigger(spreadsheet, summary) {
+    const name = "onEdit_deleteTechDevice";
+    ScriptApp.newTrigger(name)
         .forSpreadsheet(spreadsheet)
         .onEdit()
         .create();
-
-    const msg = "✅ Створено тригер для видалення: " + triggerName;
+    const msg = "✅ Created trigger: " + name;
     Logger.log(msg);
+    summary.push(msg);
 }
+
+
+
 
 
 
@@ -121,18 +107,19 @@ function createcheckBoxCatalog(spreadsheet, summary) {
     summary.push(msg);
 }
 
-// function createinputIdCatalog(spreadsheet, summary) {
-//     const triggerName = "onEdit_inputIdCatalog";
-//     ScriptApp.newTrigger(triggerName)
-//         .forSpreadsheet(spreadsheet)
-//         .onEdit()
-//         .create();
-//     const msg = "✅ Created trigger: " + triggerName;
-//     Logger.log(msg);
-//     summary.push(msg);
-// }
+function createinputIdCatalog(spreadsheet, summary) {
+    const triggerName = "onEdit_inputIdCatalog";
+    ScriptApp.newTrigger(triggerName)
+        .forSpreadsheet(spreadsheet)
+        .onEdit()
+        .create();
+    const msg = "✅ Created trigger: " + triggerName;
+    Logger.log(msg);
+    summary.push(msg);
+}
 
-function createDeleteCatalogRow(spreadsheet, summary) {
+
+function createDeleteCatalogTrigger(spreadsheet, summary) {
     const triggerName = "onEdit_deleteCatalogRow";
     ScriptApp.newTrigger(triggerName)
         .forSpreadsheet(spreadsheet)
