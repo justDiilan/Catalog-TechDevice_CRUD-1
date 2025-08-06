@@ -16,10 +16,27 @@ function CFG_EditCatalog(triggerSheetAnyCell, triggerCheckBox) {
 
 /**
  * @customfunction
- * =CFG_InputIdCatalog(...)
- * Принимает любое количество аргументов, чтобы формула всегда валидно вставлялась.
+ * =CFG_InputIdCatalog(
+ *    triggerSheetAnyCell;  // 'CRUD КАТАЛОГ'!F1005
+ *    sourceSheet;          // "КАТАЛОГ"
+ *    targetRows;           // "1005:1009"
+ *    triggerCol;           // 6
+ *    headerRow;            // 5
+ *    sourceKeyCol;         // 3
+ *    blockRanges;          // "[F:N;O:O;P:CJ;CK:DK;DM:HC]"
+ *    ignoreCols            // "[DH]"
+ * )
  */
-function CFG_InputIdCatalog() {
+function CFG_InputIdCatalog(
+    triggerSheetAnyCell,
+    sourceSheet,
+    targetRows,
+    triggerCol,
+    headerRow,
+    sourceKeyCol,
+    blockRanges,
+    ignoreCols
+) {
   return "OK";
 }
 
