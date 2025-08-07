@@ -119,49 +119,58 @@ function getAddRowCatalogConfig() {
     };
 }
 
+/**
+ * Разбирает новую упрощённую формулу =CFG_EditCatalog(...)
+ * Ожидает ровно 8 аргументов (см. порядок в CatalogFormulas.js и ConfigCat!A2).
+ */
 function getEditCatalogConfig() {
-    const ss = SpreadsheetApp.getActive();
-    const f  = ss.getRange('ConfigCat!A2').getFormula();
-    if (!f.includes('CFG_EditCatalog(')) {
+    const ss  = SpreadsheetApp.getActive();
+    const f   = ss.getRange('ConfigCat!A2').getFormula();
+    if (!f.includes('CFG_EditCatalog('))
         throw new Error('В ConfigCat!A2 нет CFG_EditCatalog');
-    }
-    const body = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
-    const args = splitArgsTopLevel(body);
-    if (args.length < 8) {
+
+    // вырезаем всё между скобками и разделяем по top-level `;`
+    const args = splitArgsTopLevel(
+        f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'))
+    ).map(s => s.trim());
+
+    if (args.length !== 8)
         throw new Error(`Ожидал 8 аргументов в A2, получил ${args.length}`);
-    }
 
-    const trg             = _parseTrigger(args[0]);             // 'CRUD КАТАЛОГ'!D4
-    const resultSheetName = args[1].replace(/^"+|"+$/g,'');     // "КАТАЛОГ"
-    const keyRowsRange    = args[2].replace(/^"+|"+$/g,'');     // "1005:1009"
-    const editCol         = Number(args[3]);                    // 6
-    const sourceKeyCol    = Number(args[4]);                    // 3
-    const headerRow       = Number(args[5]);                    // 5
-    const startCol        = Number(args[6]);                    // 1
-    const maxOffset       = Number(args[7]);                    // 5
-    const destStartCol   = Number(args[8]);                     // 3
+    // 0) 'CRUD КАТАЛОГ'!D1005
+    const trg = _parseTrigger(args[0]);
 
-    // Парсим ignoredHeaders
-    let raw = args[9].trim();
-    if ((raw.startsWith('"') && raw.endsWith('"')) ||
-        (raw.startsWith("'") && raw.endsWith("'"))) {
-        raw = raw.slice(1,-1);
-    }
-    raw = raw.replace(/""/g,'"');
-    const ignoredHeaders = JSON.parse(raw);
+    // 1) "КАТАЛОГ"
+    const sourceSheet  = args[1].replace(/^["']+|["']+$/g, '');
+
+    // 2) "1005:1009" → [1005,1006,…,1009]
+    const [start, end] = args[2]
+        .replace(/^["']+|["']+$/g, '')
+        .split(':')
+        .map(Number);
+    const keyRows = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+
+    // 3–6) числовые параметры
+    const editCol      = Number(args[3]);
+    const sourceKeyCol = Number(args[4]);
+    const headerRow    = Number(args[5]);
+    const startCol     = Number(args[6]);
+
+    // 7) JSON-массив заголовков для игнорирования
+    const ignoreHeaders = JSON.parse(
+        args[7].replace(/^["']+|["']+$/g, '')
+    );
 
     return {
-        triggerSheetName: trg.sheetName,      // "CRUD КАТАЛОГ"
-        triggerCellA1:    trg.cellA1,         // "D4"
-        resultSheetName,
-        keyRows:          keyRowsRange,       // "1005:1009"
-        editCol,                              // 6
-        sourceKeyCol,                         // 3
-        headerRow,                            // 5
-        startCol,                             // 1
-        maxOffset,                            // 5
-        destStartCol,                         // 3
-        ignoredHeaders                        // [...]
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1,
+        sourceSheet,
+        keyRows,
+        editCol,
+        sourceKeyCol,
+        headerRow,
+        startCol,
+        ignoreHeaders
     };
 }
 

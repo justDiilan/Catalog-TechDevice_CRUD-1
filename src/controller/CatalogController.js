@@ -19,21 +19,49 @@ function onEdit_addRowCatalog(e) {
 }
 
 /**
- * Редагування (перенос змін до результату)
+ * Обработчик «Редагування»: переносим изменения из CRUD-формы в основной лист.
  */
 function onEdit_checkBoxCatalog(e) {
-    const { triggerSheetName, triggerCellA1 } = getEditCatalogConfig();
-    const rng = e.range, sh = rng.getSheet();
-    if (sh.getName() !== triggerSheetName) return;
-    if (rng.getA1Notation() === triggerCellA1 && rng.isChecked()) {
-        const ui  = SpreadsheetApp.getUi();
-        const res = ui.alert(
-            'Редагування',
-            'Ви хочете перенести зміни до «КАТАЛОГ»?',
-            ui.ButtonSet.YES_NO
-        );
-        if (res === ui.Button.YES) editFromCrudToResult_cat();
-        rng.uncheck();
+    const cfg = getEditCatalogConfig();
+    const sh  = e.range.getSheet();
+    if (sh.getName() !== cfg.triggerSheetName) return;
+
+    const rng    = e.range;
+    const vals   = rng.getValues();
+    const numR   = rng.getNumRows();
+    const numC   = rng.getNumColumns();
+    const ss     = SpreadsheetApp.getActiveSpreadsheet();
+    const ui     = SpreadsheetApp.getUi();
+
+    // Проход по всем отредактированным ячейкам
+    for (let i = 0; i < numR; i++) {
+        for (let j = 0; j < numC; j++) {
+            const row = rng.getRow() + i;
+            const col = rng.getColumn() + j;
+            // Нас интересуют только ключевые чек-боксы
+            if (col !== cfg.triggerCellA1.match(/[^!]+$/)[0].replace(/\D/g,'') ||
+                !cfg.keyRows.includes(row) ||
+                !vals[i][j]) continue;
+
+            // Спрашиваем подтверждение только при первой из группы
+            if (i === 0 && j === 0) {
+                const res = ui.alert(
+                    'Редагування',
+                    'Ви хочете перенести зміни до «КАТАЛОГ»?',
+                    ui.ButtonSet.YES_NO
+                );
+                if (res !== ui.Button.YES) {
+                    rng.uncheck();
+                    return;
+                }
+            }
+
+            // Вызываем сервис, который переносит данные для этой строки
+            editFromCrudToResult_cat(row);
+
+            // Снимаем галочку
+            sh.getRange(row, Number(cfg.triggerCellA1.replace(/.*!([A-Z]+)/,'$1').match(/[A-Z]+/)[0].split('').reduce((n,c)=>(n*26 + (c.charCodeAt(0)-64))), 1,1).uncheck();
+        }
     }
 }
 

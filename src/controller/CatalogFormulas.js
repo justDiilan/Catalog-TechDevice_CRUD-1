@@ -26,9 +26,27 @@ function CFG_AddRowCatalog(
 
 /**
  * @customfunction
- * =CFG_EditCatalog(triggerSheetAnyCell; triggerCheckBox)
+ * =CFG_EditCatalog(
+ *     triggerSheetAnyCell;  // 'CRUD КАТАЛОГ'!D1005
+ *     sourceSheet;          // "КАТАЛОГ"
+ *     keyRows;              // "1005:1009"
+ *     editCol;              // 6
+ *     sourceKeyCol;         // 3
+ *     headerRow;            // 5
+ *     startCol;             // 6
+ *     ignoreHeaders        // JSON-массив заголовков для пропуска
+ * )
  */
-function CFG_EditCatalog(triggerSheetAnyCell, triggerCheckBox) {
+function CFG_EditCatalog(
+    triggerSheetAnyCell,
+    sourceSheet,
+    keyRows,
+    editCol,
+    sourceKeyCol,
+    headerRow,
+    startCol,
+    ignoreHeaders
+) {
   return "OK";
 }
 
