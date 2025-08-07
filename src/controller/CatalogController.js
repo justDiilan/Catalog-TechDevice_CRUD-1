@@ -18,107 +18,129 @@ function onEdit_addRowCatalog(e) {
     }
 }
 
+/**
+ * Редагування (перенос змін до результату)
+ */
 function onEdit_checkBoxCatalog(e) {
-    const { sheetName, chkCellA1 } = getEditCatalogCfg_();  // читаємо конфіґ
-
-    const rng = e.range;
-    const sh  = rng.getSheet();
-
-    if (sh.getName() !== sheetName) return;
-
-    if (rng.getA1Notation() === chkCellA1 && rng.isChecked()) {
+    const { triggerSheetName, triggerCellA1 } = getEditCatalogConfig();
+    const rng = e.range, sh = rng.getSheet();
+    if (sh.getName() !== triggerSheetName) return;
+    if (rng.getA1Notation() === triggerCellA1 && rng.isChecked()) {
         const ui  = SpreadsheetApp.getUi();
         const res = ui.alert(
             'Редагування',
             'Ви хочете перенести зміни до «КАТАЛОГ»?',
             ui.ButtonSet.YES_NO
         );
-
         if (res === ui.Button.YES) editFromCrudToResult_cat();
         rng.uncheck();
     }
 }
 
 /**
- * Новая реализация для Input-ID
+ * Подтягивание данных по введённому Артикулу
+ * — теперь умеет обрабатывать сразу несколько строк и очищать их при удалении артикуля.
  */
 function onEdit_inputIdCatalog(e) {
     const lock = LockService.getScriptLock();
     if (!lock.tryLock(0)) return;
-
     try {
-        // читаем параметры из Config
         const cfg = getInputIdCatalogConfig();
-
-        const rng = e.range, sh = rng.getSheet();
-        // проверяем лист и ячейку
+        const sh  = e.range.getSheet();
         if (sh.getName() !== cfg.triggerSheetName) return;
-        if (!cfg.targetRows.includes(rng.getRow()) || rng.getColumn() !== cfg.triggerCol) return;
 
-        const id = (e.value || '').toString().trim();
-        if (!id) return;
+        const rng    = e.range;
+        const values = rng.getValues();
+        const numRows = rng.getNumRows();
+        const numCols = rng.getNumColumns();
 
-        const ss  = SpreadsheetApp.getActiveSpreadsheet();
-        const src = ss.getSheetByName(cfg.srcSheetName);
-        // заголовки в исходном листе
-        const srcHdr = src.getRange(cfg.headerRow, 1, 1, src.getLastColumn()).getValues()[0];
-        const idCol = srcHdr.indexOf('Артикул');
-        if (idCol === -1) {
-            SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено колонку «Артикул».`);
-            return;
-        }
-        // находим строку по значению ID
-        const ids    = src.getRange(cfg.headerRow + 1, idCol + 1, src.getLastRow() - cfg.headerRow).getValues();
-        let srcIdx   = ids.findIndex(r => (r[0]||'').toString().trim() === id);
-        if (srcIdx === -1) {
-            // если не найдено — очищаем целевую строку
-            safeClearRowCat(sh, rng.getRow(), cfg.sourceKeyCol + cfg.headerRow - 1, cfg.headerRow);
-            return;
-        }
-        const srcRow = cfg.headerRow + 1 + srcIdx;
-        // готовим массив результатов по указанным блокам
-        const tgtHdr = sh.getRange(cfg.headerRow, cfg.sourceKeyCol + 1, 1, sh.getLastColumn() - cfg.sourceKeyCol).getValues()[0];
-        const srcVals = src.getRange(srcRow, 1, 1, src.getLastColumn()).getValues()[0];
-        const occ = {};
-        const out = tgtHdr.map((h, i) => {
-            const realCol = cfg.sourceKeyCol + 1 + i;
-            const inBlock = cfg.blocks.some(([s,e]) => realCol >= s && realCol <= e);
-            const ignored = cfg.ignoreCols.includes(realCol);
-            if (!h || !inBlock || ignored) return '';
-            occ[h] = (occ[h]||0) + 1;
-            let found = 0;
-            for (let j = 0; j < srcHdr.length; j++) {
-                if (srcHdr[j] === h) {
-                    found++;
-                    if (found === occ[h]) return srcVals[j];
+        // Проходим по всем отредактированным ячейкам
+        for (let i = 0; i < numRows; i++) {
+            for (let j = 0; j < numCols; j++) {
+                const row = rng.getRow() + i;
+                const col = rng.getColumn() + j;
+
+                // Нас интересуют только столбцы с артикулом и нужные строки
+                if (!cfg.targetRows.includes(row) || col !== cfg.triggerCol) continue;
+
+                const id = (values[i][j] || '').toString().trim();
+
+                // Если очистили артикул — очищаем и все связанные ячейки
+                if (!id) {
+                    safeClearRowCat(sh, row, cfg.sourceKeyCol + 1, cfg.headerRow);
+                    continue;
                 }
+
+                // Иначе — подтягиваем данные по ID
+                const ss     = SpreadsheetApp.getActiveSpreadsheet();
+                const src    = ss.getSheetByName(cfg.srcSheetName);
+                const srcHdr = src.getRange(cfg.headerRow, 1, 1, src.getLastColumn()).getValues()[0];
+                const idCol  = srcHdr.indexOf('Артикул');
+                if (idCol === -1) {
+                    SpreadsheetApp.getUi().alert(`У «${cfg.srcSheetName}» не знайдено колонку «Артикул».`);
+                    return;
+                }
+
+                const data = src
+                    .getRange(cfg.headerRow + 1, 1, src.getLastRow() - cfg.headerRow, src.getLastColumn())
+                    .getValues();
+                const srcIdx = data.findIndex(r => (r[idCol] || '').toString().trim() === id);
+
+                // Если ID не найден — очищаем строку
+                if (srcIdx < 0) {
+                    safeClearRowCat(sh, row, cfg.sourceKeyCol + 1, cfg.headerRow);
+                    continue;
+                }
+
+                const srcVals = data[srcIdx];
+                const tgtHdr  = sh
+                    .getRange(cfg.headerRow, cfg.sourceKeyCol + 1, 1, sh.getLastColumn() - cfg.sourceKeyCol)
+                    .getValues()[0];
+
+                // Собираем выходной массив по блокам и игнор-колонкам
+                const occ = {};
+                const out = tgtHdr.map((h, idx) => {
+                    const realCol = cfg.sourceKeyCol + 1 + idx;
+                    const inBlock = cfg.blocks.some(([s, e]) => realCol >= s && realCol <= e);
+                    const ignored= cfg.ignoreCols.includes(realCol);
+                    if (!h || !inBlock || ignored) return '';
+
+                    occ[h] = (occ[h] || 0) + 1;
+                    let count = 0;
+                    for (let k = 0; k < srcHdr.length; k++) {
+                        if (srcHdr[k] === h) {
+                            count++;
+                            if (count === occ[h]) return srcVals[k];
+                        }
+                    }
+                    return '';
+                });
+
+                // Записываем всё сразу
+                sh.getRange(row, cfg.sourceKeyCol + 1, 1, out.length).setValues([out]);
             }
-            return '';
-        });
-        // затираем и вставляем
-        sh.getRange(rng.getRow(), cfg.sourceKeyCol + 1, 1, out.length).setValues([out]);
+        }
 
     } finally {
         lock.releaseLock();
     }
 }
 
+/**
+ * Удаление строки
+ */
 function onEdit_deleteCatalogRow(e) {
-    const { sheetName, chkCellA1 } = getDeleteCatalogCfg_();  // читаємо конфіг
-
-    const sheet = e.range.getSheet();
-    if (sheet.getName() !== sheetName) return;
-
-    if (e.range.getA1Notation() === chkCellA1 && e.range.isChecked()) {
-        const ui = SpreadsheetApp.getUi();
+    const { triggerSheetName, triggerCellA1 } = getDeleteCatalogConfig();
+    const rng   = e.range, sh = rng.getSheet();
+    if (sh.getName() !== triggerSheetName) return;
+    if (rng.getA1Notation() === triggerCellA1 && rng.isChecked()) {
+        const ui  = SpreadsheetApp.getUi();
         const res = ui.alert(
             'Видалення',
-            "Ви справді хочете видалити пристрій із 'КАТАЛОГ'?",
+            "Ви справді хочете видалити рядок із 'КАТАЛОГ'?",
             ui.ButtonSet.YES_NO
         );
-
         if (res === ui.Button.YES) deleteFromCrud_cat();
-
-        e.range.uncheck();
+        rng.uncheck();
     }
 }
