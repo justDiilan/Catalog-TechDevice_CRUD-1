@@ -1,20 +1,18 @@
+/**
+ * Добавление новых строк
+ */
 function onEdit_addRowCatalog(e) {
-    const { sheetName, triggerCellA1 } = getAddRowCatalogCfg_();  // читаємо конфіґ
-
-    const rng = e.range;
-    const sh  = rng.getSheet();
-
-    if (sh.getName() === sheetName &&
-        rng.getA1Notation() === triggerCellA1 &&
+    const { triggerSheetName, triggerRangeA1 } = getAddRowCatalogConfig();
+    const rng = e.range, sh = rng.getSheet();
+    if (sh.getName() === triggerSheetName &&
+        rng.getA1Notation() === triggerRangeA1 &&
         rng.isChecked()) {
-
         const ui  = SpreadsheetApp.getUi();
         const res = ui.alert(
             'Додавання рядків',
             "Ви хочете додати рядки до 'КАТАЛОГ'?",
             ui.ButtonSet.YES_NO
         );
-
         if (res === ui.Button.YES) addMultipleRowsByPrompt_cat();
         rng.uncheck();
     }
