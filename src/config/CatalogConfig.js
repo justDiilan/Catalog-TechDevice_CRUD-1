@@ -70,60 +70,52 @@ function colLetterToNumber_(letters) {
 
 // Парсеры для каждой операции:
 
+/**
+ * Разбирает новую упрощённую формулу =CFG_AddRowCatalog(...)
+ * Ожидает ровно 8 аргументов:
+ *  0) 'CRUD КАТАЛОГ'!D1000       — триггер-ячейка на листе CRUD
+ *  1) 'КАТАЛОГ'!D1001            — чек-бокс-триггер на листе «КАТАЛОГ»
+ *  2) headerRow                  — номер строки заголовков на «КАТАЛОГ»
+ *  3) baseRow                    — первая строка для вставки новых
+ *  4) startCol                   — первый столбец блока на CRUD-листе
+ *  5) triggerCol                 — столбец чек-боксов на CRUD-листе
+ *  6) destInsertCol              — столбец, куда вставлять новые строки
+ *  7) blockRanges                — строка вида "[F:N;CM:DI;…]" (диапазоны колонок)
+ */
 function getAddRowCatalogConfig() {
-    const ss = SpreadsheetApp.getActive();
-    const f  = ss.getRange('ConfigCat!A1').getFormula();
+    const ss   = SpreadsheetApp.getActive();
+    const f    = ss.getRange('ConfigCat!A1').getFormula();
     if (!f.includes('CFG_AddRowCatalog(')) throw new Error('В ConfigCat!A1 нет CFG_AddRowCatalog');
+    const body = f.slice(f.indexOf('(')+1, f.lastIndexOf(')'));
+    const args = splitArgsTopLevel(body).map(s=>s.trim());
+    if (args.length !== 8) throw new Error(`Ожидал 8 аргументов, получил ${args.length}`);
 
-    // 1) вырезаем всё между скобок и режем на args по ";"
-    const body = f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'));
-    // Топ-левел сплит, сохраняющий целостность строковых аргументов
-    const args = splitArgsTopLevel(body).map(s => s.trim());
+    // 0) Триггер: 'CRUD КАТАЛОГ'!D1000
+    const [crudRaw, crudCell]   = args[0].split('!');
+    // 1) Чек-бокс в результате: 'КАТАЛОГ'!D1001
+    const [resRaw,  resCell ]   = args[1].split('!');
 
-    if (args.length < 11) throw new Error(`Ожидал 11 аргументов, получил ${args.length}`);
+    // 2–6) Числовые параметры
+    const headerRow    = Number(args[2]);
+    const baseRow      = Number(args[3]);
+    const startCol     = Number(args[4]);
+    const triggerCol   = Number(args[5]);
+    const destInsertCol= Number(args[6]);
 
-    // 2) Первый аргумент: 'CRUD КАТАЛОГ'!D1000
-    const [crudRaw, crudRangeA1] = args[0].split('!');
-    // 3) Второй: 'КАТАЛОГ'!D1001
-    const [resRaw, resRangeA1]   = args[1].split('!');
-
-    // 4–8) числовые параметры
-    const headerRow     = Number(args[2]);
-    const baseRow       = Number(args[3]);
-    const maxOffset     = Number(args[4]);
-    const startCol      = Number(args[5]);
-    const triggerCol    = Number(args[6]);
-    const keyOffset     = Number(args[7]);
-    const destInsertCol = Number(args[8]);
-
-    // 9) blockRanges — просто строка, без JSON.parse
-    const blockRanges = args[9].replace(/^"+|"+$/g, '');
-
-    // 10) ignoredHeadersJson — JSON-массив, разбираем его
-    let rawIgnored = args[10].trim();
-    // удаляем внешние кавычки, если они есть
-    if ((rawIgnored.startsWith('"') && rawIgnored.endsWith('"')) ||
-        (rawIgnored.startsWith("'") && rawIgnored.endsWith("'"))) {
-        rawIgnored = rawIgnored.slice(1, -1);
-    }
-    // двойные кавычки "" → "
-    rawIgnored = rawIgnored.replace(/""/g, '"');
-    const ignoredHeaders = JSON.parse(rawIgnored);
+    // 7) Разбираем блоки вида "[F:N;CM:DI;…]"
+    const blockRanges = parseBlockRanges_( args[7].replace(/^['"]+|['"]+$/g,'') );
 
     return {
-        triggerSheetName: crudRaw.replace(/^['"]+|['"]+$/g, ''),
-        triggerRangeA1:   crudRangeA1.replace(/^['"]+|['"]+$/g, ''),
-        resultSheetName:  resRaw.replace(/^['"]+|['"]+$/g, ''),
-        resultRangeA1:    resRangeA1.replace(/^['"]+|['"]+$/g, ''),
+        triggerSheetName: crudRaw.replace(/^['"]+|['"]+$/g,''),
+        triggerRangeA1:   crudCell.replace(/^['"]+|['"]+$/g,''),
+        resultSheetName:  resRaw.replace(/^['"]+|['"]+$/g,''),
+        resultRangeA1:    resCell.replace(/^['"]+|['"]+$/g,''),
         headerRow,
         baseRow,
-        maxOffset,
         startCol,
         triggerCol,
-        keyOffset,
         destInsertCol,
-        blockRanges,      // строка вида "F:N;CM:DI;…"
-        ignoredHeaders    // чистый массив строк
+        blockRanges
     };
 }
 
