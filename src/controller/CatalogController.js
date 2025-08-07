@@ -60,7 +60,7 @@ function onEdit_checkBoxCatalog(e) {
             editFromCrudToResult_cat(row);
 
             // Снимаем галочку
-            sh.getRange(row, Number(cfg.triggerCellA1.replace(/.*!([A-Z]+)/,'$1').match(/[A-Z]+/)[0].split('').reduce((n,c)=>(n*26 + (c.charCodeAt(0)-64))), 1,1).uncheck();
+            sh.getRange(row, Number(cfg.triggerCellA1.replace(/.*!([A-Z]+)/,'$1').match(/[A-Z]+/)[0].split('').reduce((n,c)=>(n*26 + (c.charCodeAt(0)-64))), 1,1)).uncheck();
         }
     }
 }
