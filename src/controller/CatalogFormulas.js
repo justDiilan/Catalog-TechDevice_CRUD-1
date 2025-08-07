@@ -27,14 +27,14 @@ function CFG_AddRowCatalog(
 /**
  * @customfunction
  * =CFG_EditCatalog(
- *     triggerSheetAnyCell;  // 'CRUD КАТАЛОГ'!D1005
- *     sourceSheet;          // "КАТАЛОГ"
- *     keyRows;              // "1005:1009"
- *     editCol;              // 6
- *     sourceKeyCol;         // 3
- *     headerRow;            // 5
- *     startCol;             // 6
- *     ignoreHeaders        // JSON-массив заголовков для пропуска
+ *     triggerSheetAnyCell;  // 0) 'CRUD КАТАЛОГ'!D1005
+ *     sourceSheet;          // 1) "КАТАЛОГ"
+ *     keyRows;              // 2) "1005:1009"
+ *     editCol;              // 3) 6
+ *     sourceKeyCol;         // 4) 3
+ *     headerRow;            // 5) 5
+ *     startCol;             // 6) 6
+ *     ignoreCols            // 7) строка вида "[BV]" или "[C:E;H:H]"
  * )
  */
 function CFG_EditCatalog(
@@ -45,10 +45,11 @@ function CFG_EditCatalog(
     sourceKeyCol,
     headerRow,
     startCol,
-    ignoreHeaders
+    ignoreCols
 ) {
   return "OK";
 }
+
 
 /**
  * @customfunction

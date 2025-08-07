@@ -5,6 +5,8 @@ function editFromCrudToResult_cat() {
     const crud = ss.getSheetByName('CRUD КАТАЛОГ');
     const res  = ss.getSheetByName('КАТАЛОГ');
 
+    const { ignoreCols } = getEditCatalogConfig();
+
     const HDR_ROW = 5;
     const BASE    = 1005;
     const MAX_OFF = 5;
@@ -79,6 +81,7 @@ function editFromCrudToResult_cat() {
                     .filter(o =>
                         o.ch === h &&
                         ALLOWED_BLOCKS.some(b => (o.idx + 1) >= b.start && (o.idx + 1) <= b.end)
+                        && !ignoreCols.includes(o.idx + 1)    // ← не трогаем эти колонки
                     );
 
                 const n = occ[h] || 0;

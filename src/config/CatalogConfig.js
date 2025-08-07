@@ -124,31 +124,29 @@ function getAddRowCatalogConfig() {
  * Ожидает ровно 8 аргументов (см. порядок в CatalogFormulas.js и ConfigCat!A2).
  */
 function getEditCatalogConfig() {
-    const ss  = SpreadsheetApp.getActive();
-    const f   = ss.getRange('ConfigCat!A2').getFormula();
-    if (!f.includes('CFG_EditCatalog('))
+    const ss = SpreadsheetApp.getActive();
+    const f  = ss.getRange('ConfigCat!A2').getFormula();
+    if (!f.includes('CFG_EditCatalog(')) {
         throw new Error('В ConfigCat!A2 нет CFG_EditCatalog');
+    }
 
-    // вырезаем всё между скобками и разделяем по top-level `;`
     const args = splitArgsTopLevel(
         f.slice(f.indexOf('(') + 1, f.lastIndexOf(')'))
     ).map(s => s.trim());
 
-    if (args.length !== 8)
+    if (args.length !== 8) {
         throw new Error(`Ожидал 8 аргументов в A2, получил ${args.length}`);
+    }
 
     // 0) 'CRUD КАТАЛОГ'!D1005
     const trg = _parseTrigger(args[0]);
 
     // 1) "КАТАЛОГ"
-    const sourceSheet  = args[1].replace(/^["']+|["']+$/g, '');
+    const sourceSheet = args[1].replace(/^["']+|["']+$/g, '');
 
-    // 2) "1005:1009" → [1005,1006,…,1009]
-    const [start, end] = args[2]
-        .replace(/^["']+|["']+$/g, '')
-        .split(':')
-        .map(Number);
-    const keyRows = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+    // 2) "1005:1009" → [1005,1006,…]
+    const [start, end] = args[2].slice(1,-1).split(':').map(Number);
+    const keyRows = Array.from({length: end - start + 1},(_,i)=> start + i);
 
     // 3–6) числовые параметры
     const editCol      = Number(args[3]);
@@ -156,10 +154,8 @@ function getEditCatalogConfig() {
     const headerRow    = Number(args[5]);
     const startCol     = Number(args[6]);
 
-    // 7) JSON-массив заголовков для игнорирования
-    const ignoreHeaders = JSON.parse(
-        args[7].replace(/^["']+|["']+$/g, '')
-    );
+    // 7) строка вида "[BV]" или "[C:E;H:H]"
+    const ignoreCols = parseIgnoreCols_( args[7].replace(/[\[\]]/g,'') );
 
     return {
         triggerSheetName: trg.sheetName,
@@ -170,7 +166,7 @@ function getEditCatalogConfig() {
         sourceKeyCol,
         headerRow,
         startCol,
-        ignoreHeaders
+        ignoreCols
     };
 }
 
