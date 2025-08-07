@@ -1,8 +1,26 @@
 /**
  * @customfunction
- * =CFG_AddRowCatalog(triggerSheetAnyCell; triggerCheckBox)
+ * =CFG_AddRowCatalog(
+ *     triggerSheetAnyCell;  // 0) 'CRUD КАТАЛОГ'!D1000
+ *     triggerCheckBoxCell;  // 1) 'КАТАЛОГ'!D1001
+ *     headerRow;            // 2) номер строки заголовков на «КАТАЛОГ»
+ *     baseRow;              // 3) первая строка для вставки новых
+ *     startCol;             // 4) первый столбец блока на CRUD-листе
+ *     triggerCol;           // 5) столбец чек-боксов на CRUD-листе
+ *     destInsertCol;        // 6) куда вставлять новые строки (число столбца)
+ *     blockRanges          // 7) строка вида "[F:N;CM:DI;…]" с диапазонами колонок
+ * )
  */
-function CFG_AddRowCatalog(triggerSheetAnyCell, triggerCheckBox) {
+function CFG_AddRowCatalog(
+    triggerSheetAnyCell,
+    triggerCheckBoxCell,
+    headerRow,
+    baseRow,
+    startCol,
+    triggerCol,
+    destInsertCol,
+    blockRanges
+) {
   return "OK";
 }
 
