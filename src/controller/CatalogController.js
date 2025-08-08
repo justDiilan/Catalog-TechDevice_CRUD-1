@@ -139,16 +139,17 @@ function onEdit_inputIdCatalog(e) {
 }
 
 /**
- * Удаление строки через сервис deleteFromCrud_cat()
+ * Удаление: по клику на чек-бокс сразу удаляем запись по артикулу из той же строки.
  */
 function onEdit_deleteCatalogRow(e) {
     const { triggerSheetName, triggerCellA1 } = getDeleteCatalogConfig();
     const rng = e.range, sh = rng.getSheet();
 
-    if (sh.getName() === triggerSheetName &&
+    if (
+        sh.getName() === triggerSheetName &&
         rng.getA1Notation() === triggerCellA1 &&
-        rng.isChecked()) {
-
+        rng.isChecked()
+    ) {
         const ui = SpreadsheetApp.getUi();
         const res = ui.alert(
             'Видалення',
@@ -156,7 +157,8 @@ function onEdit_deleteCatalogRow(e) {
             ui.ButtonSet.YES_NO
         );
         if (res === ui.Button.YES) {
-            deleteFromCrud_cat();
+            const row = rng.getRow();
+            deleteByRow_cat(row);
         }
         rng.uncheck();
     }

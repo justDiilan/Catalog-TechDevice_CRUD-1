@@ -1,67 +1,57 @@
-function deleteFromCrud_cat() {
-  const ui = SpreadsheetApp.getUi();
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const crudSheet = ss.getSheetByName("CRUD КАТАЛОГ");
-  const resultSheet = ss.getSheetByName("КАТАЛОГ");
-  const headerRow = 5;
-  const baseRow = 1005;
-  const maxRowOffset = 5;
-  const idColName = "Артикул";
+/**
+ * Удаляет из «КАТАЛОГ» строку, в которой указан артикул CRUD-формы,
+ * и очищает эту CRUD-строку целиком.
+ */
+function deleteByRow_cat(crudRow) {
+  const ss          = SpreadsheetApp.getActiveSpreadsheet();
+  const crudSheet   = ss.getSheetByName('CRUD КАТАЛОГ');
+  const resultSheet = ss.getSheetByName('КАТАЛОГ');
+  const HDR_ROW     = 5;      // строка заголовков
+  const ID_COL_CRUD = 6;      // F → колонка с «Артикулом» на CRUD-листe
+  const ID_NAME     = 'Артикул';
 
-  const response = ui.prompt("Видалення пристрою", "Введіть номер рядка для видалення (1–5)", ui.ButtonSet.OK_CANCEL);
-  if (response.getSelectedButton() !== ui.Button.OK) return;
-
-  const selectedRowNum = parseInt(response.getResponseText().trim());
-  if (isNaN(selectedRowNum) || selectedRowNum < 1 || selectedRowNum > maxRowOffset) {
-    ui.alert("Введено некоректний номер. Дозволено 1–5.");
+  // 1) Читаем артикул из CRUD-формы
+  const id = crudSheet
+      .getRange(crudRow, ID_COL_CRUD)
+      .getValue()
+      .toString()
+      .trim();
+  if (!id) {
+    SpreadsheetApp.getUi().alert('У цій строкі немає Артикулу для видалення.');
     return;
   }
 
-  const crudRow = baseRow + selectedRowNum - 1;
-
-  const crudHeaders = crudSheet.getRange(headerRow, 1, 1, crudSheet.getLastColumn()).getValues()[0];
-  const resultHeaders = resultSheet.getRange(headerRow, 1, 1, resultSheet.getLastColumn()).getValues()[0];
-
-  const idColCrud = crudHeaders.indexOf(idColName);
-  const idColResult = resultHeaders.indexOf(idColName);
-
-  if (idColCrud === -1 || idColResult === -1) {
-    ui.alert("Колонка 'Артикул' не знайдена.");
+  // 2) Находим этот артикул в листе «КАТАЛОГ»
+  const resHdr = resultSheet
+      .getRange(HDR_ROW, 1, 1, resultSheet.getLastColumn())
+      .getValues()[0];
+  const idColRes = resHdr.indexOf(ID_NAME);
+  if (idColRes === -1) {
+    SpreadsheetApp.getUi().alert('Не знайдено колонку «Артикул» в «КАТАЛОГ».');
+    return;
+  }
+  const ids = resultSheet
+      .getRange(HDR_ROW + 1, idColRes + 1, resultSheet.getLastRow() - HDR_ROW)
+      .getValues()
+      .flat()
+      .map(v => v.toString().trim());
+  const resIdx = ids.indexOf(id);
+  if (resIdx < 0) {
+    SpreadsheetApp.getUi().alert(`Артикул «${id}» не знайдений у «КАТАЛОГ».`);
     return;
   }
 
-  const idValue = crudSheet.getRange(crudRow, idColCrud + 1).getValue().toString().trim();
-  if (!idValue) {
-    ui.alert("У вибраному рядку немає значення 'Артикул'.");
-    return;
-  }
+  // 3) Удаляем строку в «КАТАЛОГ»
+  resultSheet.deleteRow(HDR_ROW + 1 + resIdx);
 
-  const resultIds = resultSheet.getRange(headerRow + 1, idColResult + 1, resultSheet.getLastRow() - headerRow).getValues().flat();
-  const rowIndexInResult = resultIds.findIndex(v => (v || "").toString().trim() === idValue);
+  // 4) Очищаем всю CRUD-строку (все столбцы)
+  const lastCol = crudSheet.getLastColumn();
+  crudSheet.getRange(crudRow, 1, 1, lastCol).clearContent();
 
-  if (rowIndexInResult === -1) {
-    ui.alert(`Пристрій \"${idValue}\" не знайдено у \"КАТАЛОГ\".`);
-    return;
-  }
-
-  try {
-    resultSheet.deleteRow(headerRow + 1 + rowIndexInResult);
-
-    // Очищаємо CRUD-рядок після видалення, окрім колонки A
-    crudSheet.getRange(crudRow, 2, 1, crudHeaders.length - 1).clearContent();
-
-    ui.alert(`✅ Пристрій \"${idValue}\" видалено успішно.`);
-    CatalogLog(
-        OperationType.DELETE,
-        StatusType.SUCCESS,
-        `Deleted device with Артикул ${idValue}`
-    );
-  } catch (e) {
-    CatalogLog(
-        OperationType.DELETE,
-        StatusType.ERROR,
-        `Error deleting Артикул ${idValue}: ${e.message}`
-    );
-    throw e;
-  }
+  // 5) Логируем операцию
+  CatalogLog(
+      OperationType.DELETE,
+      StatusType.SUCCESS,
+      `Deleted Артикул «${id}» from row ${HDR_ROW + 1 + resIdx}`
+  );
 }
