@@ -139,20 +139,25 @@ function onEdit_inputIdCatalog(e) {
 }
 
 /**
- * Удаление строки
+ * Удаление строки через сервис deleteFromCrud_cat()
  */
 function onEdit_deleteCatalogRow(e) {
     const { triggerSheetName, triggerCellA1 } = getDeleteCatalogConfig();
-    const rng   = e.range, sh = rng.getSheet();
-    if (sh.getName() !== triggerSheetName) return;
-    if (rng.getA1Notation() === triggerCellA1 && rng.isChecked()) {
-        const ui  = SpreadsheetApp.getUi();
+    const rng = e.range, sh = rng.getSheet();
+
+    if (sh.getName() === triggerSheetName &&
+        rng.getA1Notation() === triggerCellA1 &&
+        rng.isChecked()) {
+
+        const ui = SpreadsheetApp.getUi();
         const res = ui.alert(
             'Видалення',
-            "Ви справді хочете видалити рядок із 'КАТАЛОГ'?",
+            'Ви справді хочете видалити цей пристрій з «КАТАЛОГ»?',
             ui.ButtonSet.YES_NO
         );
-        if (res === ui.Button.YES) deleteFromCrud_cat();
+        if (res === ui.Button.YES) {
+            deleteFromCrud_cat();
+        }
         rng.uncheck();
     }
 }

@@ -79,8 +79,10 @@ function CFG_InputIdCatalog(
 
 /**
  * @customfunction
- * =CFG_DeleteCatalogRow(triggerSheetAnyCell; triggerCheckBox)
+ * =CFG_DeleteCatalogRow(
+ *     triggerCheckBoxCell   // 'CRUD КАТАЛОГ'!D1005
+ * )
  */
-function CFG_DeleteCatalogRow(triggerSheetAnyCell, triggerCheckBox) {
+function CFG_DeleteCatalogRow(triggerCheckBoxCell) {
   return "OK";
 }

@@ -58,7 +58,7 @@ function deleteFromCrud_cat() {
     );
   } catch (e) {
     CatalogLog(
-        perationType.DELETE,
+        OperationType.DELETE,
         StatusType.ERROR,
         `Error deleting Артикул ${idValue}: ${e.message}`
     );

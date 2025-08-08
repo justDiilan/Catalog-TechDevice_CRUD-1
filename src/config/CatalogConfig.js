@@ -216,23 +216,21 @@ function getInputIdCatalogConfig() {
     };
 }
 
+/**
+ * Разбирает формулу =CFG_DeleteCatalogRow('Sheet'!A1)
+ */
 function getDeleteCatalogConfig() {
-    const ss  = SpreadsheetApp.getActive();
-    const f   = ss.getRange('ConfigCat!A4').getFormula();
-    const args = splitArgsTopLevel(
-        f.slice(f.indexOf('(')+1, f.lastIndexOf(')'))
-    ).map(s=>s.trim());
-    if (args.length !== 4) throw new Error(`Ожидал 4 аргумента, получил ${args.length}`);
-
-    const trgAny  = _parseTrigger(args[0]);
-    const trgChk  = _parseTrigger(args[1]);
-    const result  = args[2].replace(/^['"]+|['"]+$/g,'');
-    const keyCol  = Number(args[3]);
-
+    const ss    = SpreadsheetApp.getActive();
+    const f     = ss.getRange('ConfigCat!A4').getFormula();
+    if (!f.includes('CFG_DeleteCatalogRow(')) {
+        throw new Error('В ConfigCat!A4 нет CFG_DeleteCatalogRow');
+    }
+    // берём то, что внутри скобок
+    const body  = f.slice(f.indexOf('(')+1, f.lastIndexOf(')')).trim();
+    // должно быть: 'Sheet'!A1
+    const trg   = _parseTrigger(body);
     return {
-        triggerSheetName: trgAny.sheetName,
-        triggerCellA1:    trgChk.cellA1,
-        resultSheetName:  result,
-        keyCol
+        triggerSheetName: trg.sheetName,
+        triggerCellA1:    trg.cellA1
     };
 }
