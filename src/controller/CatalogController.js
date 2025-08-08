@@ -19,49 +19,33 @@ function onEdit_addRowCatalog(e) {
 }
 
 /**
- * Обработчик «Редагування»: переносим изменения из CRUD-формы в основной лист.
+ * Редагування: по чек-боксу переносим изменения из CRUD в «КАТАЛОГ»
  */
 function onEdit_checkBoxCatalog(e) {
-    const cfg = getEditCatalogConfig();
-    const sh  = e.range.getSheet();
-    if (sh.getName() !== cfg.triggerSheetName) return;
+    // 1) читаем из конфига, на каком листе и в какой ячейке чек-бокс
+    const { triggerSheetName, triggerCellA1 } = getEditCatalogConfig();
+    const rng = e.range, sh = rng.getSheet();
 
-    const rng    = e.range;
-    const vals   = rng.getValues();
-    const numR   = rng.getNumRows();
-    const numC   = rng.getNumColumns();
-    const ss     = SpreadsheetApp.getActiveSpreadsheet();
-    const ui     = SpreadsheetApp.getUi();
+    // 2) убеждаемся, что это нужный лист, нужная ячейка и чек-бокс стоит в true
+    if (sh.getName() === triggerSheetName &&
+        rng.getA1Notation() === triggerCellA1 &&
+        rng.isChecked()) {
 
-    // Проход по всем отредактированным ячейкам
-    for (let i = 0; i < numR; i++) {
-        for (let j = 0; j < numC; j++) {
-            const row = rng.getRow() + i;
-            const col = rng.getColumn() + j;
-            // Нас интересуют только ключевые чек-боксы
-            if (col !== cfg.triggerCellA1.match(/[^!]+$/)[0].replace(/\D/g,'') ||
-                !cfg.keyRows.includes(row) ||
-                !vals[i][j]) continue;
+        // 3) спрашиваем пользователя, точно ли делать редагування
+        const ui = SpreadsheetApp.getUi();
+        const res = ui.alert(
+            'Редагування',
+            'Ви хочете перенести зміни до «КАТАЛОГ»?',
+            ui.ButtonSet.YES_NO
+        );
 
-            // Спрашиваем подтверждение только при первой из группы
-            if (i === 0 && j === 0) {
-                const res = ui.alert(
-                    'Редагування',
-                    'Ви хочете перенести зміни до «КАТАЛОГ»?',
-                    ui.ButtonSet.YES_NO
-                );
-                if (res !== ui.Button.YES) {
-                    rng.uncheck();
-                    return;
-                }
-            }
-
-            // Вызываем сервис, который переносит данные для этой строки
-            editFromCrudToResult_cat(row);
-
-            // Снимаем галочку
-            sh.getRange(row, Number(cfg.triggerCellA1.replace(/.*!([A-Z]+)/,'$1').match(/[A-Z]+/)[0].split('').reduce((n,c)=>(n*26 + (c.charCodeAt(0)-64))), 1,1)).uncheck();
+        // 4) если подтвердил — вызываем сервис
+        if (res === ui.Button.YES) {
+            editFromCrudToResult_cat();
         }
+
+        // 5) снимаем галочку
+        rng.uncheck();
     }
 }
 
